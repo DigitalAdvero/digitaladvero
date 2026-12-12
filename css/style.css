@@ -521,3 +521,33 @@ svg use { pointer-events: none; }
   .ad { grid-template-columns: minmax(0, 1fr); }
   .ad-thumb { order: -1; width: 100px; }
 }
+
+/* ---------- Winter: snow and the walking snowman (js/snow.js) ---------- */
+.snow { position: fixed; inset: 0; z-index: 110; width: 100%; height: 100%; pointer-events: none; }
+.snowman { position: fixed; left: 0; right: 0; bottom: 0; bottom: env(safe-area-inset-bottom, 0px); z-index: 115; height: 0; pointer-events: none; transition: opacity .4s; }
+.sm-walk { position: absolute; left: 0; bottom: 4px; width: 60px; will-change: transform; }
+.sm-flip { transform-origin: 50% 100%; transition: transform .5s cubic-bezier(.34, 1.56, .64, 1); }
+.sm { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 5px 8px rgba(0, 0, 0, .35)); }
+.sm-shadow { position: absolute; left: 14%; right: 14%; bottom: -2px; height: 7px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .3), rgba(0, 0, 0, 0)); }
+.sm-body { transform-box: fill-box; transform-origin: 50% 100%; animation: sm-bob .62s ease-in-out infinite; }
+.sm-foot { transform-box: fill-box; transform-origin: 50% 50%; }
+.sm-foot-a { animation: sm-step .62s ease-in-out infinite; }
+.sm-foot-b { animation: sm-step .62s ease-in-out -.31s infinite; }
+.sm-arm { transform-box: fill-box; }
+.sm-arm-front { transform-origin: 0% 100%; animation: sm-swing .62s ease-in-out infinite; }
+.sm-arm-back { transform-origin: 100% 100%; animation: sm-swing .62s ease-in-out -.31s infinite; }
+.sm-tail { transform-box: fill-box; transform-origin: 70% 0%; animation: sm-flap .5s ease-in-out infinite; }
+.sm-hat { transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes sm-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
+@keyframes sm-step { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(3px, -4px); } 50% { transform: translate(5px, 0); } }
+@keyframes sm-swing { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(12deg); } }
+@keyframes sm-flap { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+.snowman.is-rest .sm-body, .snowman.is-rest .sm-foot, .snowman.is-rest .sm-arm, .snowman.is-rest .sm-tail { animation-play-state: paused; }
+.snowman.is-wave .sm-arm-front { animation: sm-wave .5s ease-in-out infinite; animation-play-state: running; }
+.snowman.is-wave .sm-hat { animation: sm-tip 1.3s ease-in-out infinite; }
+@keyframes sm-wave { 0%, 100% { transform: rotate(-40deg); } 50% { transform: rotate(-12deg); } }
+@keyframes sm-tip { 0%, 100% { transform: none; } 50% { transform: translateY(-3px) rotate(-8deg); } }
+.menu-open .snowman { opacity: 0; }
+.snow-off .snow, .snow-off .snowman { display: none; }
+@media (max-width: 700px) { .sm-walk { width: 46px; } }
+@media print { .snow, .snowman { display: none; } }
