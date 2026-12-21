@@ -23,9 +23,11 @@ privatnost.html   privacy & cookie policy (linked from the cookie banner and the
 css/style.css     all styles; colours are the variables at the top
 js/app.js         intro, line-by-line text reveals, smooth scrolling, marquee, cursor, menu, form, cookie banner
 js/ring.js        the glossy 3D ring behind the hero and the contact section (WebGL)
-js/snow.js        winter snow and the walking snowman (shown 1 December – end of February)
+js/snow.js        winter snow and how the snowman moves: walks, trips, can be picked up and thrown (1 December – end of February)
+js/snowman.js     the 3D snowman himself (WebGL model, drawn by snow.js)
+js/bow.js         the gift ribbon and bow on the headline (same winter dates)
 js/secret.js      a hidden story (its text is stored encoded)
-assets/           favicon + app icons, og-image.png (link preview), story-* files (song + images for the hidden story)
+assets/           favicon + app icons, og-image.png (link preview), ribbon + bow pictures, story-* files (song + images for the hidden story)
 ```
 
 ## Editing

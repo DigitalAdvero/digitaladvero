@@ -522,32 +522,36 @@ svg use { pointer-events: none; }
   .ad-thumb { order: -1; width: 100px; }
 }
 
-/* ---------- Winter: snow and the walking snowman (js/snow.js) ---------- */
+/* ---------- Winter: snow and the 3D snowman (js/snow.js, js/snowman.js) ---------- */
 .snow { position: fixed; inset: 0; z-index: 110; width: 100%; height: 100%; pointer-events: none; }
-.snowman { position: fixed; left: 0; right: 0; bottom: 0; bottom: env(safe-area-inset-bottom, 0px); z-index: 115; height: 0; pointer-events: none; transition: opacity .4s; }
-.sm-walk { position: absolute; left: 0; bottom: 4px; width: 60px; will-change: transform; }
-.sm-flip { transform-origin: 50% 100%; transition: transform .5s cubic-bezier(.34, 1.56, .64, 1); }
-.sm { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 5px 8px rgba(0, 0, 0, .35)); }
-.sm-shadow { position: absolute; left: 14%; right: 14%; bottom: -2px; height: 7px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .3), rgba(0, 0, 0, 0)); }
-.sm-body { transform-box: fill-box; transform-origin: 50% 100%; animation: sm-bob .62s ease-in-out infinite; }
-.sm-foot { transform-box: fill-box; transform-origin: 50% 50%; }
-.sm-foot-a { animation: sm-step .62s ease-in-out infinite; }
-.sm-foot-b { animation: sm-step .62s ease-in-out -.31s infinite; }
-.sm-arm { transform-box: fill-box; }
-.sm-arm-front { transform-origin: 0% 100%; animation: sm-swing .62s ease-in-out infinite; }
-.sm-arm-back { transform-origin: 100% 100%; animation: sm-swing .62s ease-in-out -.31s infinite; }
-.sm-tail { transform-box: fill-box; transform-origin: 70% 0%; animation: sm-flap .5s ease-in-out infinite; }
-.sm-hat { transform-box: fill-box; transform-origin: 50% 100%; }
-@keyframes sm-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
-@keyframes sm-step { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(3px, -4px); } 50% { transform: translate(5px, 0); } }
-@keyframes sm-swing { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(12deg); } }
-@keyframes sm-flap { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
-.snowman.is-rest .sm-body, .snowman.is-rest .sm-foot, .snowman.is-rest .sm-arm, .snowman.is-rest .sm-tail { animation-play-state: paused; }
-.snowman.is-wave .sm-arm-front { animation: sm-wave .5s ease-in-out infinite; animation-play-state: running; }
-.snowman.is-wave .sm-hat { animation: sm-tip 1.3s ease-in-out infinite; }
-@keyframes sm-wave { 0%, 100% { transform: rotate(-40deg); } 50% { transform: rotate(-12deg); } }
-@keyframes sm-tip { 0%, 100% { transform: none; } 50% { transform: translateY(-3px) rotate(-8deg); } }
+/* everything in .snowman is placed from the bottom left corner of the screen */
+.snowman { position: fixed; left: 0; bottom: 0; bottom: env(safe-area-inset-bottom, 0px); z-index: 115; width: 0; height: 0; pointer-events: none; transition: opacity .4s; }
+.sm-man, .sm-hit, .sm-shadow, .sm-say { position: absolute; left: 0; top: 0; }
+.sm-man { will-change: transform; }
+.sm-gl { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .3)); }
+.sm-shadow { top: -9px; height: 9px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .42), rgba(0, 0, 0, 0)); }
+.sm-hit { border-radius: 40% 40% 48% 48%; pointer-events: auto; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.sm-over .cursor { opacity: 0 !important; }
+.sm-drag, .sm-drag * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
+.sm-say { opacity: 0; transition: opacity .35s; }
+.sm-say.is-on { opacity: 1; }
+.sm-say { width: max-content; margin: -2.1rem 0 0; padding: .42rem .8rem .46rem; border-radius: 999px; background: var(--white); color: var(--black); font-size: .78rem; font-weight: 600; line-height: 1.1; translate: -50% 0; }  /* no shadow: its first paint makes the page hitch */
+.sm-say::after { content: ""; position: absolute; left: 50%; bottom: -4px; width: 10px; height: 10px; margin-left: -5px; background: inherit; transform: rotate(45deg); border-radius: 0 0 2px 0; }
+.is-flat .sm { display: block; height: 78%; width: auto; margin: 9% auto 0; }
+.snowman.is-away { display: none; }
 .menu-open .snowman { opacity: 0; }
+.menu-open .sm-hit { pointer-events: none; }
 .snow-off .snow, .snow-off .snowman { display: none; }
-@media (max-width: 700px) { .sm-walk { width: 46px; } }
 @media print { .snow, .snowman { display: none; } }
+
+/* ---------- Winter: the gift ribbon and bow on the headline (js/bow.js); sizes are in em of the headline ---------- */
+.ribbon { position: absolute; left: 0; right: 0; z-index: -1; height: .46em; margin-top: -.23em; overflow: hidden; pointer-events: none; }
+.ribbon i { position: absolute; inset: 0; background: center / auto 100% repeat-x; clip-path: inset(0 100% 0 0); }
+.ribbon.is-in i { clip-path: inset(0 0 0 0); transition: clip-path 1.5s cubic-bezier(.65, 0, .2, 1); }
+.bow { position: absolute; z-index: -1; width: 2.46em; height: 2.483em; margin: -.83em 0 0 -1.23em; pointer-events: none; }
+.bow img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; transform-origin: 50% 33.4%; }
+.bow { transform-origin: 50% 33.4%; opacity: 0; transform: scale(.2) rotate(-16deg); }
+.bow.is-in { opacity: 1; transform: none; transition: opacity .25s .78s, transform 1.15s .78s cubic-bezier(.3, 1.7, .45, 1); }
+.ribbon.is-still i, .bow.is-still { transition: none; }
+.has-bow .hero-title { text-shadow: 0 .025em .08em rgba(40, 0, 0, .8); }
+@media print { .ribbon, .bow { display: none; } }
