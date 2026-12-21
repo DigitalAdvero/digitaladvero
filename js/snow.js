@@ -1,9 +1,9 @@
 /* DigitalAdvero — snow.js
-   Winter: gentle snow over the whole page, a thin snowy ground at the bottom of the screen and a 3D snowman who lives on it.
+   Winter: gentle snow over the whole page, a thin snowy ground at the bottom of the screen and a little snowman who lives on it.
    He strolls along the bottom of the device screen (not of the page), often just stands and looks around, and is a bit clumsy:
-   now and then he stumbles, his hat slides over his eyes or he ends up in the snow. He is kept small, dark and faded, so he
-   stays in the background. Visitors can pick him up, swing him and let him fall; he gets up and walks on.
-   The model is in snowman.js; without WebGL a flat drawing is used instead.
+   now and then he stumbles, his hat slides over his eyes or he ends up in the snow. He is small and calm, so he does not
+   take over the page. Visitors can pick him up, swing him and let him fall; he gets up and walks on.
+   He is drawn by snowman.js.
    Shows only in winter (1 December – end of February), never for "reduce motion", and rests while the tab is in the
    background or the hidden story is open. */
 (function () {
@@ -51,17 +51,13 @@
     }
   }
   /* ---------- the snowman: what he is made of on the page ---------- */
-  var SVG = '<svg class="sm" viewBox="0 0 90 120" focusable="false"><g class="sm-body"><path d="M33 63 13 50m6 4-5-9m5 9-9 1M57 63l20-13m-6 4 5-9m-5 9 9 1" fill="none" stroke="#5a3f2e" stroke-width="2.6" stroke-linecap="round"/>' +
-    '<ellipse cx="36" cy="113" rx="8" ry="4.6" fill="#e14a12"/><ellipse cx="55" cy="113" rx="8" ry="4.6" fill="#e14a12"/><circle cx="45" cy="91" r="22" fill="#f1f1f2"/><circle cx="45" cy="62" r="16" fill="#f6f6f6"/><circle cx="45" cy="33" r="13" fill="#fff"/>' +
-    '<path d="M31 46q14 7 28 0l.5 5.5q-14.500 7-29 0zM37 49l-7 19 7.500 1L42 51z" fill="#ff5a1f"/><path d="m52 34 15 2.500-15 2.100z" fill="#ff8a1f"/><g fill="#151515"><circle cx="42" cy="30" r="1.700"/><circle cx="50" cy="30" r="1.700"/><circle cx="48" cy="60" r="1.900"/><circle cx="48" cy="68" r="1.900"/><rect x="32" y="19" width="26" height="3.600" rx="1.600" fill="#333"/><rect x="36.500" y="4" width="17" height="16" rx="2" fill="#333"/></g><path d="M36.500 14.500h17v3.400h-17z" fill="#ff5a1f"/></g></svg>';
   function el(tag, cls, parent) { var d = doc.createElement(tag); d.className = cls; parent.appendChild(d); return d; }
   var box = el("div", "snowman is-away", body);
   box.setAttribute("aria-hidden", "true");
   var shadow = el("i", "sm-shadow", box), man = el("div", "sm-man", box), model = null, gcv = null, alive = false;
   var hit = el("div", "sm-hit", box), say = el("div", "sm-say", box);
   say.textContent = "Uhvati me!";
-  var HALF = 2.35, MID = 0.72, FOOT = 0.66;             // the same numbers as in snowman.js
-  function flat() { if (gcv) man.removeChild(gcv); gcv = model = null; man.innerHTML = SVG; box.classList.add("is-flat"); arrive(); }
+  var HALF = 1.95, MID = 0.56, FOOT = 0.68;             // the same numbers as in snowman.js
   function arrive() {                                   // walks in from the left
     alive = true;
     box.classList.remove("is-away");
@@ -73,21 +69,22 @@
   }
   // he comes when the headline and the bow (bow.js) have had their moment
   function invite() { setTimeout(function () {
-    if (window.DA_Snowman) { gcv = el("canvas", "sm-gl", man); model = window.DA_Snowman(gcv); }
-    if (!model) flat();
+    if (!window.DA_Snowman) return;
+    gcv = el("canvas", "sm-gl", man); model = window.DA_Snowman(gcv);
+    if (model) arrive();
   }, 4200); }
   if (window.DA_REVEALED) invite(); else doc.addEventListener("da:reveal", invite);
 
   /* ---------- the snowman: how he moves ----------
      (x, y) is the centre of his lowest snowball in px; y = 0 is the bottom edge of the screen and up is negative.
      He is heavy at the bottom, so he hangs from the hand like a pendulum and rights himself like a roly-poly toy. */
-  var G = 2100, U = 30, GY = -5;
+  var G = 2100, U = 35, GY = -5;
   var s = { state: "walk", x: 90, y: 0, vx: 0, vy: 0, a: 0, w: 0, dir: 1, until: 0, rest: 0, phase: 0, yaw: 1, yv: 0,
             st: 1, sv: 0, hat: 0, hv: 0, tilt: 0, legs: 0, eyes: 1, blink: 2, mouth: 0, head: [0, 0, 0], arm: { l: [0, 0], r: [0, 0] }, wind: [0, 0], amt: 1, half: 0,
             k: 60, c: 9, wob: 0, nod: 0, nodEnd: 0, slide: 0, oops: 0, stop: 0, n: 0, fd: 1, kind: "", lastv: 0 };
   var hand = null, mouse = { x: -1e4, y: -1e4, t: -1e4 }, base = 0, caught = false, told = 0;
   // how low he can get: he rests on the big snowball, or on his hat when he is upside down
-  function floor(a) { return GY - U * Math.max(FOOT, 0.3 - 1.98 * Math.cos(a || 0)); }
+  function floor(a) { return GY - U * Math.max(FOOT, 0.12 - 1.72 * Math.cos(a || 0)); }
   function go(state, ms, now) { s.state = state; s.until = now + ms; }
 
   function size() {
@@ -104,12 +101,12 @@
   }
   // his size on this screen
   function fit() {
-    U = W < 700 ? 23 : H < 720 ? 27 : 30;
+    U = W < 700 ? 27 : H < 720 ? 32 : 35;
     var c = Math.round(HALF * U * 2), k = Math.min(window.devicePixelRatio || 1, 2);
     man.style.width = man.style.height = c + "px";
     man.style.margin = -c / 2 + "px 0 0 " + -c / 2 + "px";
     if (gcv) { gcv.width = gcv.height = Math.round(c * k); }
-    hit.style.width = Math.round(U * 1.9) + "px"; hit.style.height = Math.round(U * 3.05) + "px";
+    hit.style.width = Math.round(U * 1.8) + "px"; hit.style.height = Math.round(U * 2.6) + "px";
     shadow.style.width = Math.round(U * 1.5) + "px";
     base = box.getBoundingClientRect().top;
     if (alive && s.state !== "held") { s.x = Math.min(s.x, W - U * 0.8); s.y = Math.min(s.y, floor()); }
@@ -125,7 +122,7 @@
   /* ---------- his little accidents: rare and slow ----------
      stumble: loses his balance and catches himself; nod: the hat slides over his eyes;
      trip / slip: sits down in the snow on his face / back, stays there for a moment and gets up again */
-  var PLAN = ["stumble", "nod", "trip", "stumble", "stumble", "slip", "nod", "stumble"], LIE = 1.72;
+  var PLAN = ["stumble", "nod", "trip", "stumble", "stumble", "slip", "nod", "stumble"], LIE = 1.62;
   function mishap(kind, now) {
     s.kind = kind;
     if (kind === "nod") { s.nod = 1; s.nodEnd = now + 2800; }
@@ -169,7 +166,7 @@
       s.w += s.fd * (1.6 + 13 * Math.abs(Math.sin(s.a))) * dt; s.a += s.w * dt; s.y = floor(s.a);
       s.x = clamp(s.x + s.dir * (s.kind === "slip" ? 34 : 14) * dt, U * 0.8, W - U * 0.8);
       yaw = s.dir * 0.8; arms = [-0.3, 0.45, 0.3, 0.45]; eyes = 1.15; mouth = 0.6; legs = s.kind === "slip" ? 0.35 : 0.1;
-      if (s.a * s.fd >= LIE) { s.a = s.fd * LIE; s.w = 0; s.sv -= 1.4; puff(s.x + s.fd * 1.4 * U, H - 6, 0.3); go("down", rnd(1700, 2400), now); }
+      if (s.a * s.fd >= LIE) { s.a = s.fd * LIE; s.w = 0; s.sv -= 1.4; puff(s.x + s.fd * 1.05 * U, H - 6, 0.3); go("down", rnd(1700, 2400), now); }
     } else if (st === "down") {                                                        // lies in the snow for a moment, the hat has rolled away
       s.a = s.fd * LIE; s.w = 0; s.y = floor(s.a); yaw = s.dir * 0.8; hatUp = 1; eyes = 0.1; legs = 0.3; arms = [0, 0.55, 0, 0.55];
       if (now > s.until) { s.w = -s.fd * 1.4; s.a -= s.fd * 0.02; wobble(11, 4.6); go("settle", 0, now); }
@@ -191,7 +188,7 @@
         yaw = s.dir * 0.12; arms = [0, -0.42, Math.sin(t * 2) * 0.05, 0.92 + Math.sin(t * 5.6) * 0.17];
         if (now >= s.until) { go("idle", 1600, now); say.classList.remove("is-on"); }
       } else {
-        walk = true; yaw = s.dir * 0.92;
+        walk = true; yaw = s.dir * 0.58;
         var spd = (W < 700 ? 17 : 24) * s.amt * (s.wob ? 1.35 : 1) * clamp(1.15 - Math.abs(s.yaw - yaw) * 0.9, 0, 1);
         s.x += s.dir * spd * dt; s.phase += spd * dt / (0.34 * U) * Math.PI;
         var f = Math.floor(s.phase / Math.PI), edge = (s.dir > 0 ? W - s.x : s.x) / U;
@@ -217,8 +214,8 @@
     s.eyes = near(s.eyes, s.blink < 0 ? 0.08 : eyes, 30, dt);
     ["l", "r"].forEach(function (k, i) { s.arm[k][0] = near(s.arm[k][0], arms[i * 2], 7, dt); s.arm[k][1] = near(s.arm[k][1], arms[i * 2 + 1], 6, dt); });
     // the head: follows a mouse that comes close, otherwise looks around slowly
-    var hx = s.x + Math.sin(s.a) * 1.5 * U, hy = s.y - Math.cos(s.a) * 1.5 * U, dx = mouse.x - hx, dy = mouse.y - hy, close = now - mouse.t < 2600 && dx * dx + dy * dy < 160000 && (walk || st === "idle" || st === "held" || st === "wave") && !s.wob;
-    var ty = close ? clamp(dx / 260, -1.1, 1.1) - s.yaw : st === "idle" ? Math.sin(t * 0.55) * 0.55 : Math.sin(t * 0.5) * 0.10, tp = close ? clamp(dy / 460, -0.36, 0.16) : s.nod ? -0.16 : 0;
+    var hx = s.x + Math.sin(s.a) * 0.9 * U, hy = s.y - Math.cos(s.a) * 0.9 * U, dx = mouse.x - hx, dy = mouse.y - hy, close = now - mouse.t < 2600 && dx * dx + dy * dy < 160000 && (walk || st === "idle" || st === "held" || st === "wave") && !s.wob;
+    var ty = close ? clamp(dx / 260, -1.1, 1.1) - s.yaw * 0.4 : st === "idle" ? Math.sin(t * 0.55) * 0.55 : Math.sin(t * 0.5) * 0.10, tp = close ? clamp(dy / 460, -0.36, 0.16) : s.nod ? -0.16 : 0;
     s.head[0] = near(s.head[0], clamp(ty, -0.95, 0.95), 3, dt); s.head[1] = near(s.head[1], tp, 3, dt); s.head[2] = near(s.head[2], st === "wave" ? 0.05 : 0, 3, dt);
     // the scarf lags behind every movement
     var wx = walk ? -s.dir * 0.03 * s.amt : clamp(-s.vx * 0.0003 - s.w * 0.03, -0.32, 0.32);
@@ -229,18 +226,17 @@
     var c = Math.cos(s.phase), n = Math.sin(s.phase), k = s.amt, p = performance.now();
     lastPose = { roll: s.a, yaw: s.yaw, stretch: s.st, bob: Math.abs(n) * 0.022 * k, waddle: -n * 0.045 * k, step: [[0.13 * c * k, Math.max(0, -n) * 0.07 * k], [-0.13 * c * k, Math.max(0, n) * 0.07 * k]],
       legs: s.legs, kick: [s.legs * (Math.sin(p / 420) * 0.14 - s.w * 0.04), s.legs * (Math.cos(p / 460) * 0.14 - s.w * 0.04)],
-      arm: s.arm, head: s.head, hat: [s.hat, s.tilt, s.slide], eyes: s.eyes, mouth: s.mouth, wind: s.wind };
+      arm: s.arm, head: s.head, hat: [s.hat, s.tilt, s.slide], eyes: s.eyes, mouth: s.mouth, ouch: s.state === "down" || (s.state === "fall" && Math.abs(s.a) > 0.9), wind: s.wind };
     return lastPose;
   }
   var lastPose = null;
   function place() {
     var up = MID * U, cx = s.x + Math.sin(s.a) * up, cy = s.y - Math.cos(s.a) * up, high = clamp((floor() - s.y) / (H * 0.5), 0, 1);
-    if (model) { man.style.transform = "translate3d(" + cx.toFixed(1) + "px," + cy.toFixed(1) + "px,0)"; model.draw(pose()); }
-    else man.style.transform = "translate3d(" + cx.toFixed(1) + "px," + cy.toFixed(1) + "px,0) rotate(" + s.a.toFixed(3) + "rad) scale(" + (s.dir < 0 && s.state === "walk" ? -1 : 1) + "," + s.st.toFixed(3) + ")";
-    hit.style.transform = "translate3d(" + (cx - U * 0.95).toFixed(1) + "px," + (cy - U * 1.52).toFixed(1) + "px,0) rotate(" + s.a.toFixed(3) + "rad)";
+    man.style.transform = "translate3d(" + cx.toFixed(1) + "px," + cy.toFixed(1) + "px,0)"; model.draw(pose());
+    hit.style.transform = "translate3d(" + (cx - U * 0.9).toFixed(1) + "px," + (cy - U * 1.32).toFixed(1) + "px,0) rotate(" + s.a.toFixed(3) + "rad)";
     shadow.style.transform = "translate3d(" + (s.x + (1 - high) * Math.sin(s.a) * 0.7 * U - U * 0.75).toFixed(1) + "px,0,0) scale(" + (1 + high * 0.9 + 0.55 * Math.abs(Math.sin(s.a)) * (1 - high)).toFixed(3) + ",1)";
     shadow.style.opacity = (0.95 - high * 0.85).toFixed(3);
-    if (s.state === "wave") say.style.transform = "translate3d(" + clamp(s.x, 58, W - 58).toFixed(1) + "px," + (s.y - 2.55 * U).toFixed(1) + "px,0)";
+    if (s.state === "wave") say.style.transform = "translate3d(" + clamp(s.x, 58, W - 58).toFixed(1) + "px," + (s.y - 2.0 * U).toFixed(1) + "px,0)";
   }
 
   /* ---------- picking him up (mouse, pen and touch) ---------- */
@@ -320,8 +316,8 @@
     ctx.globalAlpha = 1;
     var gr = ctx.createLinearGradient(0, H - gh - 6, 0, H);
     gr.addColorStop(0, "rgba(255,255,255,0)");
-    gr.addColorStop(0.45, "rgba(214,220,230,.20)");
-    gr.addColorStop(1, "rgba(214,220,230,.40)");
+    gr.addColorStop(0.45, "rgba(255,255,255,.34)");
+    gr.addColorStop(1, "rgba(255,255,255,.66)");
     ctx.fillStyle = gr;
     ctx.beginPath();
     ctx.moveTo(0, H);
@@ -335,7 +331,7 @@
       var pr = prints[i], age = (now - pr.t) / 1000;
       if (age > 4) { prints.splice(i, 1); continue; }
       ctx.globalAlpha = 0.4 * (1 - age / 4);
-      ctx.fillStyle = "#1c1f24";
+      ctx.fillStyle = "#7d8590";
       ctx.beginPath();
       ctx.ellipse(pr.x, H - gh * 0.45, U * 0.13, 1.6, 0, 0, 6.283);
       ctx.fill();
@@ -345,7 +341,7 @@
     if (alive) {
       for (var n = Math.max(1, Math.ceil(dt / 0.012)), q = 0; q < n; q++) move(now, dt / n);
       place();
-    } else if (model) { model.check(); if (model.ready) arrive(); else if (model.failed || model.lost) flat(); }
+    }
 
     // a little snow flies up where he lands
     for (i = bits.length - 1; i >= 0; i--) {

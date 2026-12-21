@@ -522,14 +522,12 @@ svg use { pointer-events: none; }
   .ad-thumb { order: -1; width: 100px; }
 }
 
-/* ---------- Winter: snow and the 3D snowman (js/snow.js, js/snowman.js) ---------- */
+/* ---------- Winter: snow and the snowman (js/snow.js, js/snowman.js) ---------- */
 .snow { position: fixed; inset: 0; z-index: 110; width: 100%; height: 100%; pointer-events: none; }
 /* everything in .snowman is placed from the bottom left corner of the screen */
 .snowman { position: fixed; left: 0; bottom: 0; bottom: env(safe-area-inset-bottom, 0px); z-index: 115; width: 0; height: 0; pointer-events: none; transition: opacity .4s; }
 .sm-man, .sm-hit, .sm-shadow, .sm-say { position: absolute; left: 0; top: 0; }
 .sm-man { will-change: transform; }
-.sm-man { opacity: .74; transition: opacity .6s; }
-.sm-over .sm-man, .sm-drag .sm-man { opacity: 1; }
 .sm-gl { display: block; width: 100%; height: 100%; }
 .sm-shadow { top: -9px; height: 9px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .42), rgba(0, 0, 0, 0)); }
 .sm-hit { border-radius: 40% 40% 48% 48%; pointer-events: auto; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
@@ -537,51 +535,38 @@ svg use { pointer-events: none; }
 .sm-drag, .sm-drag * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
 .sm-say { opacity: 0; transition: opacity .7s; }
 .sm-say.is-on { opacity: 1; }
-.sm-say { width: max-content; margin: -2.1rem 0 0; padding: .42rem .8rem .46rem; border-radius: 999px; border: 1px solid var(--w15); background: #161616; color: var(--w70); font-size: .76rem; font-weight: 500; line-height: 1.1; translate: -50% 0; }  /* no shadow: its first paint makes the page hitch */
-.is-flat .sm { display: block; height: 78%; width: auto; margin: 9% auto 0; }
+.sm-say { width: max-content; margin: -2.1rem 0 0; padding: .42rem .8rem .46rem; border-radius: 999px; background: var(--white); color: var(--black); font-size: .78rem; font-weight: 600; line-height: 1.1; translate: -50% 0; }  /* no shadow: its first paint makes the page hitch */
 .snowman.is-away { display: none; }
 .menu-open .snowman { opacity: 0; }
 .menu-open .sm-hit { pointer-events: none; }
 .snow-off .snow, .snow-off .snowman { display: none; }
 @media print { .snow, .snowman { display: none; } }
 
-/* ---------- Winter: the gift ribbon and bow on the headline (js/bow.js); sizes are in em of the headline ---------- */
-/* Both appear through soft masks in one slow movement: the ribbon glides in from the left, the bow unfolds from its knot. */
-.ribbon { position: absolute; left: 0; right: 0; z-index: -1; height: .46em; margin-top: -.23em; overflow: hidden; pointer-events: none; }
-.ribbon i:first-child {
-  position: absolute; inset: 0; background: center / auto 100% repeat-x;
-  -webkit-mask: linear-gradient(90deg, #000 42%, transparent 58%) 100% 0 / 240% 100% no-repeat; mask: linear-gradient(90deg, #000 42%, transparent 58%) 100% 0 / 240% 100% no-repeat;
-}
-.ribbon.is-in i:first-child { -webkit-mask-position: 0 0; mask-position: 0 0; transition: -webkit-mask-position 3.4s cubic-bezier(.4, 0, .2, 1), mask-position 3.4s cubic-bezier(.4, 0, .2, 1); }
-.bow { position: absolute; z-index: -1; width: 2.46em; height: 2.483em; margin: -.83em 0 0 -1.23em; pointer-events: none; }
-.bow img, .bow-top { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; transform-origin: 50% 33.4%; }
+/* ---------- Winter: the small gift bow on the "O" of the headline (js/bow.js); 1em = the size of the headline ---------- */
+.bow { position: absolute; width: 1.18em; height: 1.1926em; margin: -.3983em 0 0 -.59em; transform: rotate(16deg); transform-origin: 50% 33.4%; pointer-events: none; }
+.bow-back { z-index: -1; }   /* the ends hang behind the letters, the loops lie on them */
+.bow-front { z-index: 1; }
+.bow-ends, .bow img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; transform-origin: 50% 33.4%; }
 .bow-l { clip-path: inset(0 50% 0 0); }
 .bow-r { clip-path: inset(0 0 0 50%); }
-.bow {
-  opacity: 0; transform: scale(.95); transform-origin: 50% 33.4%;
-  -webkit-mask: radial-gradient(circle farthest-side at 50% 33.4%, #000 42%, transparent 88%) 50% 33.4% / 0% 0% no-repeat; mask: radial-gradient(circle farthest-side at 50% 33.4%, #000 42%, transparent 88%) 50% 33.4% / 0% 0% no-repeat;
+/* it opens slowly from the knot: soft masks, no bounce */
+.bow-top {
+  opacity: 0; scale: .9;
+  -webkit-mask: radial-gradient(circle farthest-side at 50% 33.4%, #000 40%, transparent 85%) 50% 33.4% / 0% 0% no-repeat; mask: radial-gradient(circle farthest-side at 50% 33.4%, #000 40%, transparent 85%) 50% 33.4% / 0% 0% no-repeat;
 }
-.bow.is-in {
-  opacity: 1; transform: none; -webkit-mask-size: 340% 340%; mask-size: 340% 340%;
-  transition: opacity 1.6s 1s ease-in-out, transform 3.2s .9s cubic-bezier(.3, 0, .2, 1), -webkit-mask-size 3.2s .9s cubic-bezier(.45, 0, .3, 1), mask-size 3.2s .9s cubic-bezier(.45, 0, .3, 1);
+.bow-ends { opacity: 0; -webkit-mask: linear-gradient(#000 45%, transparent 60%) 0 100% / 100% 240% no-repeat; mask: linear-gradient(#000 45%, transparent 60%) 0 100% / 100% 240% no-repeat; }
+.bow.is-in .bow-top {
+  opacity: 1; scale: 1; -webkit-mask-size: 340% 340%; mask-size: 340% 340%;
+  transition: opacity 1s ease-in-out, scale 2.2s cubic-bezier(.3, 0, .2, 1), -webkit-mask-size 2.4s cubic-bezier(.45, 0, .3, 1), mask-size 2.4s cubic-bezier(.45, 0, .3, 1);
 }
-.bow.is-live { -webkit-mask: none; mask: none; transition: none; }
-.ribbon.is-still i:first-child { -webkit-mask: none; mask: none; transition: none; }
-.bow.is-still { -webkit-mask: none; mask: none; transition: none; }
-/* afterwards: the ends sway, the loops breathe, a warm light passes now and then */
+.bow.is-in .bow-ends { opacity: 1; -webkit-mask-position: 0 0; mask-position: 0 0; transition: opacity .8s .7s ease-in-out, -webkit-mask-position 2s .7s cubic-bezier(.4, 0, .2, 1), mask-position 2s .7s cubic-bezier(.4, 0, .2, 1); }
+.bow.is-live .bow-top, .bow.is-live .bow-ends, .bow.is-still .bow-top, .bow.is-still .bow-ends { opacity: 1; scale: 1; -webkit-mask: none; mask: none; transition: none; }
+/* afterwards: a light breeze */
 .bow.is-live .bow-l { animation: bow-l 7.4s linear infinite; }
 .bow.is-live .bow-r { animation: bow-r 6.6s linear infinite; }
 .bow.is-live .bow-top { animation: bow-top 9s linear infinite; }
-@keyframes bow-l { 0%, 100% { rotate: 0deg; } 0% { animation-timing-function: ease-out; } 25% { rotate: 2.6deg; animation-timing-function: ease-in-out; } 75% { rotate: -1.8deg; animation-timing-function: ease-in; } }
-@keyframes bow-r { 0%, 100% { rotate: 0deg; } 0% { animation-timing-function: ease-out; } 25% { rotate: -2.3deg; animation-timing-function: ease-in-out; } 75% { rotate: 2deg; animation-timing-function: ease-in; } }
-@keyframes bow-top { 0%, 100% { rotate: 0deg; scale: 1; } 0% { animation-timing-function: ease-out; } 25% { rotate: .7deg; scale: 1.012; animation-timing-function: ease-in-out; } 75% { rotate: -.7deg; scale: .994; animation-timing-function: ease-in; } }
-.bow-light, .ribbon-light { position: absolute; inset: 0; overflow: hidden; -webkit-mask: 0 0 / 100% 100% no-repeat; mask: 0 0 / 100% 100% no-repeat; }
-.ribbon-light { -webkit-mask: center / auto 100% repeat-x; mask: center / auto 100% repeat-x; }
-.bow-light::before, .ribbon-light::before { content: ""; position: absolute; top: -10%; bottom: -10%; left: 0; width: 60%; background: linear-gradient(100deg, transparent, rgba(255, 205, 130, .20) 50%, transparent); transform: translate3d(-130%, 0, 0); }
-.ribbon-light::before { width: 26%; transform: translate3d(-110%, 0, 0); }
-.ribbon.is-live .ribbon-light::before { animation: ribbon-light 11s 1s linear infinite; }
-.bow.is-live .bow-light::before { animation: bow-light 11s 1s linear infinite; }
-@keyframes ribbon-light { 0% { transform: translate3d(-110%, 0, 0); } 46%, 100% { transform: translate3d(400%, 0, 0); } }
-@keyframes bow-light { 0%, 18% { transform: translate3d(-130%, 0, 0); } 34%, 100% { transform: translate3d(230%, 0, 0); } }
-.has-bow .hero-title { text-shadow: 0 .025em .08em rgba(20, 0, 0, .85); }
-@media print { .ribbon, .bow { display: none; } }
+@keyframes bow-l { 0%, 100% { rotate: 0deg; } 0% { animation-timing-function: ease-out; } 25% { rotate: 3.4deg; animation-timing-function: ease-in-out; } 75% { rotate: -2.2deg; animation-timing-function: ease-in; } }
+@keyframes bow-r { 0%, 100% { rotate: 0deg; } 0% { animation-timing-function: ease-out; } 25% { rotate: -3deg; animation-timing-function: ease-in-out; } 75% { rotate: 2.6deg; animation-timing-function: ease-in; } }
+@keyframes bow-top { 0%, 100% { rotate: 0deg; scale: 1; } 0% { animation-timing-function: ease-out; } 25% { rotate: 1deg; scale: 1.015; animation-timing-function: ease-in-out; } 75% { rotate: -1deg; scale: .992; animation-timing-function: ease-in; } }
+.has-bow .hero-title { text-shadow: 0 .015em .05em rgba(30, 0, 0, .5); }   /* only visible on the bow: the page is black */
+@media print { .bow { display: none; } }
