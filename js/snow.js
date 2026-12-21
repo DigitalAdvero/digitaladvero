@@ -1,7 +1,8 @@
 /* DigitalAdvero — snow.js
    Winter: gentle snow over the whole page, a thin snowy ground at the bottom of the screen and a 3D snowman who lives on it.
-   He walks along the bottom of the device screen (not of the page), leaves footprints, waves now and then and looks at the
-   mouse. He is clumsy: he stumbles, trips over his own boots, slips, walks into the edge of the screen and loses his hat. Visitors can pick him up, swing him around and throw him: he dangles from the hand, falls, bounces and walks on.
+   He strolls along the bottom of the device screen (not of the page), often just stands and looks around, and is a bit clumsy:
+   now and then he stumbles, his hat slides over his eyes or he ends up in the snow. He is kept small, dark and faded, so he
+   stays in the background. Visitors can pick him up, swing him and let him fall; he gets up and walks on.
    The model is in snowman.js; without WebGL a flat drawing is used instead.
    Shows only in winter (1 December – end of February), never for "reduce motion", and rests while the tab is in the
    background or the hidden story is open. */
@@ -44,21 +45,11 @@
   }
   // snow that flies up when he lands
   function puff(x, y, power) {
-    for (var i = 0, n = Math.round(6 + power * 16); i < n; i++) {
-      var a = rnd(-Math.PI, 0), v = rnd(30, 90 + power * 190);
+    for (var i = 0, n = Math.round(3 + power * 9); i < n; i++) {
+      var a = rnd(-Math.PI, 0), v = rnd(20, 60 + power * 110);
       bits.push({ x: x + rnd(-14, 14), y: y, vx: Math.cos(a) * v * 1.25, vy: Math.sin(a) * v * 0.75, r: rnd(1.4, 4.2), age: 0, life: rnd(0.45, 0.95), g: 620 });
     }
   }
-  // gold leaf that comes off the bow on the headline (bow.js)
-  var GOLD = ["#f6dc8b", "#e2ae3a", "#c98a1e", "#fff1bf"];
-  function gold(x, y, n, wide) {
-    for (var i = 0; i < n && bits.length < 160; i++) {
-      var a = rnd(-Math.PI * 0.95, -Math.PI * 0.05), v = rnd(40, 250);
-      bits.push({ x: x + rnd(-wide, wide), y: y + rnd(-8, 8), vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rnd(1.2, 3.1), age: 0, life: rnd(2.4, 5), g: 150, gold: GOLD[i % 4], rot: rnd(0, 6.28), spin: rnd(-7, 7), ph: rnd(0, 6.28) });
-    }
-  }
-  doc.addEventListener("da:gold", function (e) { var d = e.detail || {}; gold(d.x, d.y, d.n || 20, d.w || 20); kick(); });
-
   /* ---------- the snowman: what he is made of on the page ---------- */
   var SVG = '<svg class="sm" viewBox="0 0 90 120" focusable="false"><g class="sm-body"><path d="M33 63 13 50m6 4-5-9m5 9-9 1M57 63l20-13m-6 4 5-9m-5 9 9 1" fill="none" stroke="#5a3f2e" stroke-width="2.6" stroke-linecap="round"/>' +
     '<ellipse cx="36" cy="113" rx="8" ry="4.6" fill="#e14a12"/><ellipse cx="55" cy="113" rx="8" ry="4.6" fill="#e14a12"/><circle cx="45" cy="91" r="22" fill="#f1f1f2"/><circle cx="45" cy="62" r="16" fill="#f6f6f6"/><circle cx="45" cy="33" r="13" fill="#fff"/>' +
@@ -75,7 +66,7 @@
     alive = true;
     box.classList.remove("is-away");
     fit();
-    s.x = -1.3 * U; s.y = floor(); s.rest = performance.now() + 9500; s.oops = performance.now() + 3600;
+    s.x = -1.3 * U; s.y = floor(); s.rest = performance.now() + 12000; s.oops = performance.now() + 24000; s.stop = performance.now() + 20000;
     // draw the speech bubble once off-screen, so it appears without a hitch later
     say.style.transform = "translate3d(-300px,-200px,0)"; say.classList.add("is-on");
     setTimeout(function () { say.classList.remove("is-on"); }, 400);
@@ -84,16 +75,16 @@
   function invite() { setTimeout(function () {
     if (window.DA_Snowman) { gcv = el("canvas", "sm-gl", man); model = window.DA_Snowman(gcv); }
     if (!model) flat();
-  }, 2200); }
+  }, 4200); }
   if (window.DA_REVEALED) invite(); else doc.addEventListener("da:reveal", invite);
 
   /* ---------- the snowman: how he moves ----------
      (x, y) is the centre of his lowest snowball in px; y = 0 is the bottom edge of the screen and up is negative.
      He is heavy at the bottom, so he hangs from the hand like a pendulum and rights himself like a roly-poly toy. */
-  var G = 2500, U = 37, GY = -5;
+  var G = 2100, U = 30, GY = -5;
   var s = { state: "walk", x: 90, y: 0, vx: 0, vy: 0, a: 0, w: 0, dir: 1, until: 0, rest: 0, phase: 0, yaw: 1, yv: 0,
             st: 1, sv: 0, hat: 0, hv: 0, tilt: 0, legs: 0, eyes: 1, blink: 2, mouth: 0, head: [0, 0, 0], arm: { l: [0, 0], r: [0, 0] }, wind: [0, 0], amt: 1, half: 0,
-            k: 120, c: 9, wob: 0, mill: 0, dizzy: 0, nod: 0, nodEnd: 0, slide: 0, oops: 0, n: 0, fd: 1, kind: "", tries: 0, lastv: 0, polite: false };
+            k: 60, c: 9, wob: 0, nod: 0, nodEnd: 0, slide: 0, oops: 0, stop: 0, n: 0, fd: 1, kind: "", lastv: 0 };
   var hand = null, mouse = { x: -1e4, y: -1e4, t: -1e4 }, base = 0, caught = false, told = 0;
   // how low he can get: he rests on the big snowball, or on his hat when he is upside down
   function floor(a) { return GY - U * Math.max(FOOT, 0.3 - 1.98 * Math.cos(a || 0)); }
@@ -113,7 +104,7 @@
   }
   // his size on this screen
   function fit() {
-    U = W < 700 ? 28 : H < 720 ? 33 : 37;
+    U = W < 700 ? 23 : H < 720 ? 27 : 30;
     var c = Math.round(HALF * U * 2), k = Math.min(window.devicePixelRatio || 1, 2);
     man.style.width = man.style.height = c + "px";
     man.style.margin = -c / 2 + "px 0 0 " + -c / 2 + "px";
@@ -126,146 +117,119 @@
 
   function land(speed) {
     var p = clamp(speed / 1900, 0, 1);
-    s.sv -= 3 + p * 9; s.hv = Math.max(s.hv, p * 5.4);
+    s.sv -= 1 + p * 3; s.hv = Math.max(s.hv, p * 1.8);
     puff(s.x, H - 6, p);
   }
   function near(v, t, rate, dt) { return v + (t - v) * (1 - Math.exp(-rate * dt)); }
 
-  /* ---------- his little accidents ----------
-     stumble: nearly falls, waves his arms and catches himself (sometimes the hat slides over his eyes)
-     trip: falls flat on his face; slip: his feet shoot away and he lands on his back; bonk: walks into the edge of the screen */
-  var PLAN = ["stumble", "trip", "nod", "slip", "stumble", "trip", "stumble", "slip"], LIE = 1.72;
+  /* ---------- his little accidents: rare and slow ----------
+     stumble: loses his balance and catches himself; nod: the hat slides over his eyes;
+     trip / slip: sits down in the snow on his face / back, stays there for a moment and gets up again */
+  var PLAN = ["stumble", "nod", "trip", "stumble", "stumble", "slip", "nod", "stumble"], LIE = 1.72;
   function mishap(kind, now) {
     s.kind = kind;
-    if (kind === "nod") { s.nod = 1; s.nodEnd = now + 2300; }
-    else if (kind === "stumble") { s.w += s.dir * 4.5; s.wob = 1.5; s.k = 34; s.c = 1.9; if (Math.random() < 0.5) { s.nod = 1; s.nodEnd = now + 1900; } }
-    else { s.fd = kind === "slip" ? -s.dir : s.dir; s.w = s.fd * 1.1; s.wob = 0.6; go("fall", 0, now); }
-    s.oops = now + rnd(7500, 13000);
+    if (kind === "nod") { s.nod = 1; s.nodEnd = now + 2800; }
+    else if (kind === "stumble") { s.w += s.dir * 2.4; s.wob = 1.4; s.k = 24; s.c = 3.4; }
+    else { s.fd = kind === "slip" ? -s.dir : s.dir; s.w = s.fd * 0.7; go("fall", 0, now); }
+    s.oops = now + rnd(26000, 44000);
   }
   function wobble(k, c) { s.k = k; s.c = c; }
 
   function move(now, dt) {
-    var t = now / 1000, st = s.state, walk = false, yaw = 0, arms = [0, -0.35, 0, -0.35], eyes = 1, mouth = 0, legs = 0, mill = false, lean = 0, hatUp = 0;
-    s.dizzy = Math.max(0, s.dizzy - 0.27 * dt); s.wob = Math.max(0, s.wob - dt);
-    if (s.nod && now > s.nodEnd) { s.nod = 0; s.hv = 2.6; }
+    var t = now / 1000, st = s.state, walk = false, yaw = 0, arms = [0, -0.42, 0, -0.42], eyes = 1, mouth = 0, legs = 0, lean = 0, hatUp = 0;
+    s.wob = Math.max(0, s.wob - dt);
+    if (s.nod && now > s.nodEnd) { s.nod = 0; s.hv = 1.2; }
     if (st === "held") {
       // the hand pulls him along with a little give; the body swings under it
-      var ax = 900 * (hand.x - hand.px) - 60 * hand.vx, ay = 900 * (hand.y - hand.py) - 60 * hand.vy;
+      var ax = 700 * (hand.x - hand.px) - 53 * hand.vx, ay = 700 * (hand.y - hand.py) - 53 * hand.vy;
       hand.vx += ax * dt; hand.vy += ay * dt; hand.px += hand.vx * dt; hand.py += hand.vy * dt;
-      var D = Math.max(0.55 * U, hand.gy - 0.15 * U), eq = -Math.atan2(hand.gx * 0.7, D * 1.6), L = Math.max(1.1 * U, D * 1.25);
-      s.w += (-(G - clamp(ay, -G * 0.7, G * 2)) / L * Math.sin(s.a - eq) + clamp(ax, -9000, 9000) / L * Math.cos(s.a - eq) - 3.2 * s.w) * dt;
-      s.w = clamp(s.w, -16, 16); s.a += s.w * dt;
-      s.dizzy = Math.min(1, s.dizzy + (0.27 + Math.max(0, Math.abs(s.w) - 2.5) * 0.09) * dt);   // too much swinging makes him dizzy
+      var D = Math.max(0.55 * U, hand.gy - 0.15 * U), eq = -Math.atan2(hand.gx * 0.7, D * 1.6), L = Math.max(1.4 * U, D * 1.6);
+      s.w += (-(G - clamp(ay, -G * 0.7, G * 2)) / L * Math.sin(s.a - eq) + clamp(ax, -7000, 7000) / L * Math.cos(s.a - eq) - 4.6 * s.w) * dt;
+      s.w = clamp(s.w, -12, 12); s.a += s.w * dt;
       hand.gy = near(hand.gy, Math.max(hand.gy, 1.15 * U), 5, dt);                      // slides down until he hangs from the chest
       var ca = Math.cos(s.a), sa = Math.sin(s.a), ox = s.x, oy = s.y;
       s.x = hand.px - (hand.gx * ca + hand.gy * sa); s.y = hand.py - (hand.gx * sa - hand.gy * ca);
       if (s.y > floor(s.a)) s.y = floor(s.a);
       if (dt > 0) { s.vx = near(s.vx, (s.x - ox) / dt, 22, dt); s.vy = near(s.vy, (s.y - oy) / dt, 22, dt); }
-      yaw = clamp(hand.vx * 0.0011, -0.7, 0.7); legs = clamp((floor() - s.y) / (0.6 * U), 0, 1);
-      var fl = 1 + Math.min(1, Math.abs(s.w) * 0.12);
-      arms = [Math.sin(t * 9) * 0.35 * fl, 0.55 + Math.sin(t * 7.3) * 0.28 * fl, Math.sin(t * 8.2 + 2) * 0.35 * fl, 0.55 + Math.sin(t * 8.1 + 1) * 0.28 * fl];
-      eyes = 1.3; mouth = 1;
+      yaw = clamp(hand.vx * 0.0008, -0.5, 0.5); legs = clamp((floor() - s.y) / (0.6 * U), 0, 1);
+      arms = [Math.sin(t * 3) * 0.10, 0.35 + Math.sin(t * 2.3) * 0.08, Math.sin(t * 2.7 + 2) * 0.10, 0.35 + Math.sin(t * 2.6 + 1) * 0.08];
+      eyes = 1.15; mouth = 0.7;
     } else if (st === "air") {
-      s.vy += G * dt; s.vx *= Math.exp(-0.25 * dt); s.x += s.vx * dt; s.y += s.vy * dt;
-      s.w += -5 * Math.sin(s.a) * dt; s.a += s.w * dt;
+      s.vy += G * dt; s.vx *= Math.exp(-0.5 * dt); s.x += s.vx * dt; s.y += s.vy * dt;
+      s.w += (-7 * Math.sin(s.a) - 0.8 * s.w) * dt; s.a += s.w * dt;
       var m = U * 0.7;
-      if (s.x < m) { s.x = m; s.vx = Math.abs(s.vx) * 0.5; s.w *= -0.6; } else if (s.x > W - m) { s.x = W - m; s.vx = -Math.abs(s.vx) * 0.5; s.w *= -0.6; }
-      if (s.y < -H * 1.7) { s.y = -H * 1.7; s.vy = Math.max(0, s.vy); }
+      if (s.x < m) { s.x = m; s.vx = Math.abs(s.vx) * 0.35; s.w *= -0.4; } else if (s.x > W - m) { s.x = W - m; s.vx = -Math.abs(s.vx) * 0.35; s.w *= -0.4; }
+      if (s.y < -H * 1.5) { s.y = -H * 1.5; s.vy = Math.max(0, s.vy); }
       if (s.y >= floor(s.a) && s.vy > 0) {
-        s.y = floor(s.a); land(s.vy); s.dizzy = Math.min(1, s.dizzy + s.vy / 2600);
-        if (s.vy > 420) { s.vy *= -0.34; s.vx *= 0.7; s.w = s.w * 0.4 + s.vx * 0.006; } else { s.vy = 0; wobble(105, 5.4); go("settle", 0, now); }
+        s.y = floor(s.a); land(s.vy);
+        if (s.vy > 900) { s.vy *= -0.2; s.vx *= 0.6; s.w *= 0.4; } else { s.vy = 0; wobble(40, 7); go("settle", 0, now); }
       }
-      legs = 1; eyes = 1.35; mouth = 1; yaw = clamp(s.vx * 0.0006, -0.6, 0.6);
-      arms = [Math.sin(t * 13) * 0.5, 0.95 + Math.sin(t * 15) * 0.25, Math.sin(t * 12 + 2) * 0.5, 0.95 + Math.sin(t * 14 + 1) * 0.25];
-      s.hv += s.vy > 500 ? 20 * dt : 0;
+      legs = 0.8; eyes = 1.2; mouth = 0.8; yaw = clamp(s.vx * 0.0005, -0.5, 0.5); arms = [0.1, 0.65, -0.1, 0.65];
     } else if (st === "fall") {
-      s.w += s.fd * (4 + 30 * Math.abs(Math.sin(s.a))) * dt; s.a += s.w * dt; s.y = floor(s.a);
-      s.x = clamp(s.x + s.dir * (s.kind === "slip" ? 85 : 40) * dt, U * 0.8, W - U * 0.8);
-      s.phase += (s.kind === "slip" ? 5 : 20) * dt;
-      yaw = s.dir * 0.8; mill = true; arms = [0, 0.35, 0, 0.35]; eyes = 1.35; mouth = 1; legs = s.kind === "slip" ? 0.7 : 0.25;
-      if (s.a * s.fd >= LIE) {                                                         // splat
-        s.a = s.fd * LIE; s.w = 0; s.tries = 0; s.sv -= 5; s.dizzy = Math.min(1, s.dizzy + 0.55);
-        puff(s.x + s.fd * 1.4 * U, H - 6, 0.75); puff(s.x, H - 6, 0.35);
-        go("down", rnd(1100, 1600), now);
-      }
-    } else if (st === "down") {
-      // lies in the snow, the hat has rolled away; the first try to get up does not work out
-      s.y = floor(s.a); yaw = s.dir * 0.8; hatUp = 1; eyes = 0.1; legs = 0.55;
-      s.w += s.fd * 26 * dt; s.a += s.w * dt;
-      if (s.a * s.fd >= LIE) { if (s.w * s.fd > 2.4) puff(s.x + s.fd * 1.4 * U, H - 6, 0.25); s.a = s.fd * LIE; s.w = 0; }
-      if (now > s.until && s.a * s.fd >= LIE - 0.02) {
-        if (!s.tries) { s.tries = 1; s.w = -s.fd * 5.2; s.until = now + 1150; }
-        else { s.w = -s.fd * 5; wobble(64, 4.4); s.hv = 0.8; s.a -= s.fd * 0.03; go("settle", 0, now); }
-      }
-      arms = [Math.sin(t * 7) * 0.4, 0.75 + (s.tries ? Math.sin(t * 16) * 0.3 : 0), Math.sin(t * 6 + 2) * 0.4, 0.75 + (s.tries ? Math.sin(t * 15 + 1) * 0.3 : 0)];
-      if (s.tries) eyes = 1.1;
+      s.w += s.fd * (1.6 + 13 * Math.abs(Math.sin(s.a))) * dt; s.a += s.w * dt; s.y = floor(s.a);
+      s.x = clamp(s.x + s.dir * (s.kind === "slip" ? 34 : 14) * dt, U * 0.8, W - U * 0.8);
+      yaw = s.dir * 0.8; arms = [-0.3, 0.45, 0.3, 0.45]; eyes = 1.15; mouth = 0.6; legs = s.kind === "slip" ? 0.35 : 0.1;
+      if (s.a * s.fd >= LIE) { s.a = s.fd * LIE; s.w = 0; s.sv -= 1.4; puff(s.x + s.fd * 1.4 * U, H - 6, 0.3); go("down", rnd(1700, 2400), now); }
+    } else if (st === "down") {                                                        // lies in the snow for a moment, the hat has rolled away
+      s.a = s.fd * LIE; s.w = 0; s.y = floor(s.a); yaw = s.dir * 0.8; hatUp = 1; eyes = 0.1; legs = 0.3; arms = [0, 0.55, 0, 0.55];
+      if (now > s.until) { s.w = -s.fd * 1.4; s.a -= s.fd * 0.02; wobble(11, 4.6); go("settle", 0, now); }
     } else {
       // on his feet: heavy at the bottom, so he always comes back up
       s.a = Math.atan2(Math.sin(s.a), Math.cos(s.a));
-      if (st === "walk") lean = 0.05 * Math.sin(s.phase) + 0.12 * s.dizzy * Math.sin(t * 3.4) + 0.025 * Math.sin(t * 1.7);
-      if (!s.wob && st === "walk") { s.k = near(s.k, 120, 2, dt); s.c = near(s.c, 9, 2, dt); }
+      if (st === "walk") lean = 0.016 * Math.sin(s.phase);
+      if (!s.wob && st === "walk") { s.k = near(s.k, 60, 1.5, dt); s.c = near(s.c, 9, 1.5, dt); }
       s.w += (-s.k * Math.sin(s.a - lean) * (Math.abs(s.a) > 2 ? 2.2 : 1) - s.c * s.w) * dt; s.a += s.w * dt; s.y = floor(s.a);
       s.vx *= Math.exp(-3.4 * dt);
       if (st === "settle") {
         s.x = clamp(s.x + s.vx * dt + s.w * U * 0.25 * dt, U * 0.75, W - U * 0.75);
-        arms = [0, 0.35 - s.a * 1.1, 0, 0.35 + s.a * 1.1]; eyes = s.kind === "bonk" ? 1.2 : 0.5; yaw = s.kind ? s.dir * 0.5 : 0;
-        if (Math.abs(s.a) < 0.07 && Math.abs(s.w) < 0.45 && Math.abs(s.vx) < 14) { if (s.x > W * 0.86) s.dir = -1; else if (s.x < W * 0.14) s.dir = 1; else if (Math.abs(s.lastv || 0) > 60) s.dir = s.lastv > 0 ? 1 : -1; s.lastv = 0; s.kind = ""; go("shake", 900, now); }
-      } else if (st === "shake") {                                                     // shakes the snow off
-        eyes = now < s.until - 380 ? 0.1 : 1.15;
-        if (now >= s.until) { go("walk", 0, now); s.rest = Math.max(s.rest, now + 3500); s.oops = Math.max(s.oops, now + rnd(5000, 9500)); }
+        arms = [0, 0.05 - s.a * 0.35, 0, 0.05 + s.a * 0.35]; eyes = 0.8; yaw = s.kind ? s.dir * 0.5 : 0;
+        if (Math.abs(s.a) < 0.05 && Math.abs(s.w) < 0.2 && Math.abs(s.vx) < 10) { if (s.x > W * 0.86) s.dir = -1; else if (s.x < W * 0.14) s.dir = 1; else if (Math.abs(s.lastv) > 60) s.dir = s.lastv > 0 ? 1 : -1; s.lastv = 0; s.kind = ""; go("idle", rnd(2200, 3600), now); }
+      } else if (st === "idle") {                                                      // just stands there and looks around
+        yaw = s.dir * 0.42;
+        if (now >= s.until) { go("walk", 0, now); s.stop = now + rnd(9000, 17000); s.oops = Math.max(s.oops, now + 4000); }
       } else if (st === "wave") {
-        yaw = s.dir * 0.12; arms = [0, -0.3, Math.sin(t * 3) * 0.1, 0.98 + Math.sin(t * 10.5) * 0.34];
-        if (now >= s.until) { go("walk", 0, now); say.classList.remove("is-on"); if (Math.random() < 0.55) mishap("stumble", now); }   // waved a bit too hard
+        yaw = s.dir * 0.12; arms = [0, -0.42, Math.sin(t * 2) * 0.05, 0.92 + Math.sin(t * 5.6) * 0.17];
+        if (now >= s.until) { go("idle", 1600, now); say.classList.remove("is-on"); }
       } else {
-        walk = true; yaw = s.dir * 0.98;
-        // an uneven walk: hurries, slows down, staggers when he is dizzy
-        var tempo = 0.72 + 0.5 * (0.5 + 0.5 * Math.sin(t * 0.9 + 1.3 * Math.sin(t * 0.37))) + (s.wob ? 0.9 : 0) + 0.35 * s.dizzy * Math.sin(t * 2.3);
-        var spd = (W < 700 ? 30 : 44) * s.amt * tempo * clamp(1.15 - Math.abs(s.yaw - yaw) * 0.9, 0, 1);
+        walk = true; yaw = s.dir * 0.92;
+        var spd = (W < 700 ? 17 : 24) * s.amt * (s.wob ? 1.35 : 1) * clamp(1.15 - Math.abs(s.yaw - yaw) * 0.9, 0, 1);
         s.x += s.dir * spd * dt; s.phase += spd * dt / (0.34 * U) * Math.PI;
-        var f = Math.floor(s.phase / Math.PI);
+        var f = Math.floor(s.phase / Math.PI), edge = (s.dir > 0 ? W - s.x : s.x) / U;
         if (f !== s.half) { s.half = f; prints.push({ x: s.x + s.dir * U * 0.05 + (f % 2 ? 1 : -1) * U * 0.10, t: now }); }
-        arms = [-0.5 * Math.cos(s.phase), -0.2 + 0.12 * Math.sin(s.phase), 0.5 * Math.cos(s.phase), -0.2 - 0.12 * Math.sin(s.phase)];
-        if (s.wob) { mill = true; arms = [0, 0.45, 0, 0.45]; eyes = 1.3; mouth = 0.9; }
-        var edge = (s.dir > 0 ? W - s.x : s.x) / U;
-        if (edge < 1.15 && s.polite) { s.dir = -s.dir; s.polite = Math.random() < 0.35; }  // sees the edge in time
-        else if (edge < 0.74) {                                                          // or does not
-          s.kind = "bonk"; s.w = -s.dir * 4.2; s.vx = -s.dir * 150; s.sv += 5; s.hv = 2.8; s.dizzy = 1; s.lastv = -s.dir * 100; wobble(50, 3.4); s.polite = Math.random() < 0.35;
-          puff(s.x + s.dir * 0.7 * U, H - 1.2 * U, 0.12); go("settle", 0, now);
-        } else if (now > s.oops && !s.wob && edge > 5) { mishap(PLAN[s.n++ % PLAN.length], now); }
-        else if (now > s.rest && !s.wob && s.x > W * 0.16 && s.x < W * 0.84) {
-          s.rest = now + rnd(15000, 28000); s.oops = Math.max(s.oops, now + 5000); go("wave", 3000, now);
-          if (!caught && told < 3) { told++; say.classList.add("is-on"); }
-        }
+        arms = [-0.16 * Math.cos(s.phase), -0.42, 0.16 * Math.cos(s.phase), -0.42];
+        if (s.wob) { arms = [0.1, 0.25, -0.1, 0.25]; eyes = 1.12; }
+        if (edge < 1.2) s.dir = -s.dir;                                                // turns around at the edge
+        else if (edge > 4 && now > s.oops && !s.wob) mishap(PLAN[s.n++ % PLAN.length], now);
+        else if (edge > 3 && now > s.rest && !s.wob && !s.nod) {
+          s.rest = now + rnd(55000, 90000); s.stop = now + rnd(12000, 18000); go("wave", 3000, now);
+          if (!caught && !told) { told = 1; say.classList.add("is-on"); }
+        } else if (edge > 3 && now > s.stop && !s.wob && !s.nod) go("idle", rnd(5000, 9000), now);
       }
     }
-    // arms that whirl around to keep the balance
-    if (mill) s.mill += 17 * dt; else s.mill = near(s.mill, Math.round(s.mill / 6.2832) * 6.2832, 9, dt);
     // body: turning, squash and stretch, the loose hat
-    s.yv += (55 * (yaw - s.yaw) - 14 * s.yv) * dt; s.yaw += s.yv * dt;
-    var ts = st === "air" ? 1 + Math.min(0.13, Math.abs(s.vy) / 9000) : st === "held" ? 1.05 : 1;
-    s.sv += (-430 * (s.st - ts) - 15 * s.sv) * dt; s.st = clamp(s.st + s.sv * dt, 0.6, 1.28);
-    if (hatUp) { s.hat = near(s.hat, 0.72, 8, dt); s.hv = 0; } else { s.hv -= 24 * dt; s.hat += s.hv * dt; if (s.hat < 0) { s.hat = 0; s.hv = s.hv < -1.4 ? -s.hv * 0.32 : 0; } }
-    s.hat = Math.min(s.hat, 0.75); s.tilt = near(s.tilt, clamp(-s.w * 0.02, -0.2, 0.2) + s.hat * 0.7, 14, dt); s.slide = near(s.slide, s.nod, 11, dt);
-    s.legs = near(s.legs, legs, 16, dt); s.mouth = near(s.mouth, mouth, 14, dt); s.amt = near(s.amt, walk ? 1 : 0, walk ? 5 : 12, dt);
-    s.blink -= dt; if (s.blink < -0.13) s.blink = rnd(1.8, 5.2);
-    s.eyes = near(s.eyes, s.blink < 0 ? 0.08 : eyes, 34, dt);
-    ["l", "r"].forEach(function (k, i) { s.arm[k][0] = near(s.arm[k][0], arms[i * 2], 14, dt); s.arm[k][1] = near(s.arm[k][1], arms[i * 2 + 1], 12, dt); });
-    // the head: follows a mouse that comes close, otherwise looks where he is going
-    var hx = s.x + Math.sin(s.a) * 1.5 * U, hy = s.y - Math.cos(s.a) * 1.5 * U, dx = mouse.x - hx, dy = mouse.y - hy, close = now - mouse.t < 2600 && dx * dx + dy * dy < 360000 && (walk || st === "held" || st === "wave") && !s.wob;
-    var ty = close ? clamp(dx / 240, -1.1, 1.1) - s.yaw : Math.sin(t * 0.7) * 0.16, tp = close ? clamp(dy / 420, -0.42, 0.2) : s.nod ? -0.22 : 0, tr = (st === "wave" ? 0.09 * Math.sin(t * 5) : 0) + 0.24 * s.dizzy * Math.sin(t * 2.9);
-    if (st === "shake") { ty = Math.sin(t * 34) * 0.55; tp = 0.12; }
-    s.head[0] = near(s.head[0], clamp(ty, -1, 1), st === "shake" ? 30 : 6, dt); s.head[1] = near(s.head[1], tp, 6, dt); s.head[2] = near(s.head[2], tr, 8, dt);
+    s.yv += (18 * (yaw - s.yaw) - 8.4 * s.yv) * dt; s.yaw += s.yv * dt;
+    var ts = st === "air" ? 1 + Math.min(0.06, Math.abs(s.vy) / 20000) : st === "held" ? 1.03 : 1 + 0.004 * Math.sin(t * 1.6);
+    s.sv += (-300 * (s.st - ts) - 20 * s.sv) * dt; s.st = clamp(s.st + s.sv * dt, 0.78, 1.15);
+    if (hatUp) { s.hat = near(s.hat, 0.62, 3.2, dt); s.hv = 0; } else { s.hv -= 14 * dt; s.hat += s.hv * dt; if (s.hat < 0) { s.hat = 0; s.hv = 0; } }
+    s.tilt = near(s.tilt, clamp(-s.w * 0.015, -0.12, 0.12) + s.hat * 0.6, 9, dt); s.slide = near(s.slide, s.nod, 4, dt);
+    s.legs = near(s.legs, legs, 9, dt); s.mouth = near(s.mouth, mouth, 9, dt); s.amt = near(s.amt, walk ? 1 : 0, walk ? 2.4 : 6, dt);
+    s.blink -= dt; if (s.blink < -0.14) s.blink = rnd(2.6, 6.5);
+    s.eyes = near(s.eyes, s.blink < 0 ? 0.08 : eyes, 30, dt);
+    ["l", "r"].forEach(function (k, i) { s.arm[k][0] = near(s.arm[k][0], arms[i * 2], 7, dt); s.arm[k][1] = near(s.arm[k][1], arms[i * 2 + 1], 6, dt); });
+    // the head: follows a mouse that comes close, otherwise looks around slowly
+    var hx = s.x + Math.sin(s.a) * 1.5 * U, hy = s.y - Math.cos(s.a) * 1.5 * U, dx = mouse.x - hx, dy = mouse.y - hy, close = now - mouse.t < 2600 && dx * dx + dy * dy < 160000 && (walk || st === "idle" || st === "held" || st === "wave") && !s.wob;
+    var ty = close ? clamp(dx / 260, -1.1, 1.1) - s.yaw : st === "idle" ? Math.sin(t * 0.55) * 0.55 : Math.sin(t * 0.5) * 0.10, tp = close ? clamp(dy / 460, -0.36, 0.16) : s.nod ? -0.16 : 0;
+    s.head[0] = near(s.head[0], clamp(ty, -0.95, 0.95), 3, dt); s.head[1] = near(s.head[1], tp, 3, dt); s.head[2] = near(s.head[2], st === "wave" ? 0.05 : 0, 3, dt);
     // the scarf lags behind every movement
-    var wx = walk || st === "wave" ? -s.dir * 0.05 * s.amt * (1 + 0.5 * Math.sin(s.phase * 2)) - s.w * 0.03 : clamp(-s.vx * 0.00042 - s.w * 0.05, -0.42, 0.42);
-    s.wind[0] = near(s.wind[0], wx, 9, dt); s.wind[1] = near(s.wind[1], 0.02 + Math.abs(wx) * 0.35, 9, dt);
+    var wx = walk ? -s.dir * 0.03 * s.amt : clamp(-s.vx * 0.0003 - s.w * 0.03, -0.32, 0.32);
+    s.wind[0] = near(s.wind[0], wx, 6, dt); s.wind[1] = near(s.wind[1], 0.02 + Math.abs(wx) * 0.3, 6, dt);
   }
 
   function pose() {
-    var c = Math.cos(s.phase), n = Math.sin(s.phase), k = s.amt, p = performance.now(), b = Math.max(k, s.state === "fall" ? 0.8 : 0);
-    lastPose = { roll: s.a, yaw: s.yaw, stretch: s.st, bob: Math.abs(n) * 0.06 * k, waddle: -n * 0.11 * k, step: [[0.18 * c * b, Math.max(0, -n) * 0.12 * b], [-0.18 * c * b, Math.max(0, n) * 0.12 * b]],
-      legs: s.legs, kick: [s.legs * (Math.sin(s.phase + p / 95) * 0.45 - s.w * 0.05), s.legs * (Math.cos(p / 105) * 0.45 - s.w * 0.05)],
-      arm: { l: [s.arm.l[0] + s.mill, s.arm.l[1]], r: [s.arm.r[0] + s.mill + (s.mill % 6.2832 > 0.01 ? 0.9 : 0), s.arm.r[1]] },
-      head: s.head, hat: [s.hat, s.tilt, s.slide], eyes: s.eyes, mouth: s.mouth, wind: s.wind, dizzy: s.state === "walk" || s.state === "settle" || s.state === "shake" || s.state === "down" ? s.dizzy : 0, time: p / 1000 };
+    var c = Math.cos(s.phase), n = Math.sin(s.phase), k = s.amt, p = performance.now();
+    lastPose = { roll: s.a, yaw: s.yaw, stretch: s.st, bob: Math.abs(n) * 0.022 * k, waddle: -n * 0.045 * k, step: [[0.13 * c * k, Math.max(0, -n) * 0.07 * k], [-0.13 * c * k, Math.max(0, n) * 0.07 * k]],
+      legs: s.legs, kick: [s.legs * (Math.sin(p / 420) * 0.14 - s.w * 0.04), s.legs * (Math.cos(p / 460) * 0.14 - s.w * 0.04)],
+      arm: s.arm, head: s.head, hat: [s.hat, s.tilt, s.slide], eyes: s.eyes, mouth: s.mouth, wind: s.wind };
     return lastPose;
   }
   var lastPose = null;
@@ -306,15 +270,15 @@
     var h = hand, now = performance.now(); hand = null;
     html.classList.remove("sm-drag");
     if (h.moved) {
-      s.vx = clamp(s.vx, -2600, 2600); s.vy = clamp(s.vy, -2400, 2000); s.lastv = s.vx;
-      wobble(105, 5.4); go(s.y < floor(s.a) - 3 || s.vy < -80 ? "air" : "settle", 0, now);
-      if (s.state === "settle") s.sv -= 3;
+      s.vx = clamp(s.vx, -1700, 1700); s.vy = clamp(s.vy, -1900, 1500); s.lastv = s.vx;
+      wobble(40, 7); go(s.y < floor(s.a) - 3 || s.vy < -80 ? "air" : "settle", 0, now);
+      if (s.state === "settle") s.sv -= 1;
     } else if (e && e.type === "pointerup") {
       // a plain click: a link under him still works, otherwise he hops
       var under = doc.elementsFromPoint ? doc.elementsFromPoint(e.clientX, e.clientY) : [], link = null;
       for (var i = 0; i < under.length && !link; i++) if (!box.contains(under[i]) && under[i].closest) link = under[i].closest("a,button,input,textarea,label");
       if (link) { link.focus({ preventScroll: true }); link.click(); }
-      else if (s.state !== "air" && s.state !== "fall" && s.state !== "down") { caught = true; s.lastv = s.dir * 100; s.vx = s.dir * 60; s.vy = -640; s.w = rnd(-1.5, 1.5); s.sv += 4; go("air", 0, now); }
+      else if (s.state !== "air" && s.state !== "fall" && s.state !== "down") { caught = true; s.lastv = s.dir * 100; s.vx = s.dir * 30; s.vy = -430; s.sv += 1.5; go("air", 0, now); }
     }
     kick();
   }
@@ -356,8 +320,8 @@
     ctx.globalAlpha = 1;
     var gr = ctx.createLinearGradient(0, H - gh - 6, 0, H);
     gr.addColorStop(0, "rgba(255,255,255,0)");
-    gr.addColorStop(0.45, "rgba(255,255,255,.55)");
-    gr.addColorStop(1, "rgba(255,255,255,.92)");
+    gr.addColorStop(0.45, "rgba(214,220,230,.20)");
+    gr.addColorStop(1, "rgba(214,220,230,.40)");
     ctx.fillStyle = gr;
     ctx.beginPath();
     ctx.moveTo(0, H);
@@ -370,8 +334,8 @@
     for (i = prints.length - 1; i >= 0; i--) {
       var pr = prints[i], age = (now - pr.t) / 1000;
       if (age > 4) { prints.splice(i, 1); continue; }
-      ctx.globalAlpha = 0.35 * (1 - age / 4);
-      ctx.fillStyle = "#9aa0a8";
+      ctx.globalAlpha = 0.4 * (1 - age / 4);
+      ctx.fillStyle = "#1c1f24";
       ctx.beginPath();
       ctx.ellipse(pr.x, H - gh * 0.45, U * 0.13, 1.6, 0, 0, 6.283);
       ctx.fill();
@@ -383,23 +347,14 @@
       place();
     } else if (model) { model.check(); if (model.ready) arrive(); else if (model.failed || model.lost) flat(); }
 
-    // flying snow and gold leaf
+    // a little snow flies up where he lands
     for (i = bits.length - 1; i >= 0; i--) {
       var b = bits[i]; b.age += dt;
       if (b.age > b.life || b.y > H + 20) { bits.splice(i, 1); continue; }
       b.vy += b.g * dt;
-      if (b.gold) {
-        var drag = Math.exp(-1.9 * dt); b.vx = b.vx * drag + Math.sin(t * 2.3 + b.ph) * 22 * dt; b.vy *= drag; b.rot += b.spin * dt;
-        b.x += b.vx * dt; b.y += b.vy * dt - push * 0.9;
-        ctx.globalAlpha = Math.min(1, (b.life - b.age) * 1.6);
-        ctx.fillStyle = Math.cos(b.rot * 2.1 + b.ph) > 0.82 ? "#fffbe6" : b.gold;             // a flash when a leaf faces the light
-        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot * 0.6); ctx.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(b.rot + b.ph)));
-        ctx.beginPath(); ctx.moveTo(-b.r, -b.r * 0.6); ctx.lineTo(b.r * 0.7, -b.r); ctx.lineTo(b.r, b.r * 0.5); ctx.lineTo(-b.r * 0.3, b.r); ctx.closePath(); ctx.fill(); ctx.restore();
-      } else {
-        b.x += b.vx * dt; b.y += b.vy * dt;
-        ctx.globalAlpha = 0.95 * (1 - b.age / b.life);
-        ctx.drawImage(sprite, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
-      }
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      ctx.globalAlpha = 0.5 * (1 - b.age / b.life);
+      ctx.drawImage(sprite, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
     }
     ctx.globalAlpha = 1;
     raf = requestAnimationFrame(frame);

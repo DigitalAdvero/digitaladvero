@@ -1,6 +1,7 @@
 /* DigitalAdvero — bow.js
    The gift ribbon on the headline: a satin band runs across the page behind "vaš biznis." (and behind the 3D ring)
    and is tied in a bow at the end of the line. Everything is measured in "em" of the headline, so it fits every screen.
+   It appears in one slow movement; afterwards the ends sway gently and now and then a soft light passes over the ribbon.
    Shows with the rest of the winter decoration (1 December – end of February). No motion for "reduce motion". */
 (function () {
   "use strict";
@@ -14,11 +15,14 @@
 
   function el(cls, html) { var d = doc.createElement("div"); d.className = cls; d.setAttribute("aria-hidden", "true"); if (html) d.innerHTML = html; return d; }
   var ribbon = el("ribbon", '<i style="background-image:url(assets/ribbon.webp' + V + ')"></i>');
-  var bow = el("bow", '<img class="bow-tails" src="assets/bow-tails.webp' + V + '" alt="" width="840" height="848" decoding="async">' +
-                      '<img class="bow-loops" src="assets/bow-loops.webp' + V + '" alt="" width="840" height="848" decoding="async">');
+  function img(cls, file) { return '<img class="' + cls + '" src="assets/' + file + ".webp" + V + '" alt="" width="840" height="848" decoding="async">'; }
+  // the two ends are one picture, shown twice (left half, right half), so each can sway on its own
+  var bow = el("bow", img("bow-l", "bow-tails") + img("bow-r", "bow-tails") + '<div class="bow-top">' + img("bow-loops", "bow-loops") + '<i class="bow-light"></i></div>');
+  ribbon.innerHTML += '<i class="ribbon-light"></i>';
+  [[bow.querySelector(".bow-light"), "bow-loops"], [ribbon.querySelector(".ribbon-light"), "ribbon"]].forEach(function (d) { d[0].style.webkitMaskImage = d[0].style.maskImage = "url(assets/" + d[1] + ".webp" + V + ")"; });
   doc.body.appendChild(ribbon);
   hero.appendChild(bow);
-  var tails = bow.querySelector(".bow-tails"), loops = bow.querySelector(".bow-loops");
+  var left = bow.querySelector(".bow-l"), right = bow.querySelector(".bow-r"), loops = bow.querySelector(".bow-loops"), topPart = bow.querySelector(".bow-top");
 
   /* ---------- place it: on the middle of the capitals of the last line, right after the full stop ---------- */
   var fs = 48;
@@ -35,34 +39,27 @@
     bow.style.top = (y - hr.top).toFixed(1) + "px";
     ribbon.style.top = (y + window.scrollY).toFixed(1) + "px";
   }
-  // a little gold leaf comes off (drawn by snow.js)
-  function shed(n, wide) {
-    var r = bow.getBoundingClientRect();
-    try { doc.dispatchEvent(new CustomEvent("da:gold", { detail: { x: r.left + r.width / 2, y: r.top + r.height * 0.36, n: n, w: wide * fs } })); } catch (e) {}
-  }
-
-  /* ---------- the ends of the bow swing when the mouse brushes past or the page is scrolled ---------- */
-  var a = 0, v = 0, a2 = 0, v2 = 0, raf = 0, last = 0, mx = 0, my = 0, mt = 0, shedAt = 0, sy = window.scrollY;
+  /* ---------- the ends of the bow sway a little when the mouse brushes past ---------- */
+  var a = 0, v = 0, a2 = 0, v2 = 0, raf = 0, last = 0, mx = 0, my = 0, mt = 0;
   function step(now) {
     var dt = Math.min(0.032, (now - last) / 1000 || 0.016); last = now;
-    v += (-70 * a - 3.4 * v) * dt; a += v * dt;
-    v2 += (-150 * a2 - 9 * v2) * dt; a2 += v2 * dt;
-    tails.style.transform = "rotate(" + a.toFixed(3) + "deg)";
-    loops.style.transform = "rotate(" + a2.toFixed(3) + "deg)";
+    v += (-34 * a - 3.2 * v) * dt; a += v * dt;
+    v2 += (-60 * a2 - 7 * v2) * dt; a2 += v2 * dt;
+    left.style.transform = right.style.transform = "rotate(" + a.toFixed(3) + "deg)";
+    topPart.style.transform = "rotate(" + a2.toFixed(3) + "deg)";
     raf = Math.abs(a) + Math.abs(v) + Math.abs(a2) + Math.abs(v2) > 0.05 ? requestAnimationFrame(step) : 0;
   }
-  function push(p) { v = Math.max(-90, Math.min(90, v + p)); v2 = Math.max(-26, Math.min(26, v2 + p * 0.28)); if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } }
+  function push(p) { v = Math.max(-16, Math.min(16, v + p)); v2 = Math.max(-4, Math.min(4, v2 + p * 0.2)); if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } }
   function motion() {
     bow.classList.add("is-live");
+    ribbon.classList.add("is-live");
     window.addEventListener("mousemove", function (e) {
       var t = performance.now(), dt = Math.max(8, t - mt), vx = (e.clientX - mx) / dt; mx = e.clientX; my = e.clientY; mt = t;
       if (dt > 120) return;
       var r = bow.getBoundingClientRect();
       if (Math.abs(mx - (r.left + r.width / 2)) > r.width * 0.5 || my < r.top || my > r.bottom) return;
-      push(-vx * 9);
-      if (Math.abs(vx) > 0.7 && t - shedAt > 420) { shedAt = t; shed(3, 0.7); }
+      push(-vx * 2);
     }, { passive: true });
-    window.addEventListener("scroll", function () { var d = window.scrollY - sy; sy = window.scrollY; if (sy < window.innerHeight) push(Math.max(-12, Math.min(12, d * 0.25))); }, { passive: true });
   }
 
   /* ---------- show it once the pictures are ready and the headline is in ---------- */
@@ -74,11 +71,10 @@
     void bow.offsetWidth;
     ribbon.classList.add("is-in");
     bow.classList.add("is-in");
-    setTimeout(function () { shed(window.innerWidth < 700 ? 16 : 28, 0.25); }, 1050);
-    setTimeout(motion, 2300);
+    setTimeout(motion, 4200);
   }
   var shown = false;
-  function start() { if (shown) return; shown = true; Promise.all([ready(tails), ready(loops)]).then(function () { setTimeout(show, reduce ? 0 : 420); }); }
+  function start() { if (shown) return; shown = true; Promise.all([ready(left), ready(loops)]).then(function () { setTimeout(show, reduce ? 0 : 420); }); }
   if (window.DA_REVEALED) start(); else doc.addEventListener("da:reveal", start);
   setTimeout(start, 6000);
 

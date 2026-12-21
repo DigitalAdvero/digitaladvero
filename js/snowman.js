@@ -125,16 +125,6 @@
       var f = a * Math.PI * 2, c = -b * Math.PI * 2, r = 0.036 * (1 + 0.35 * noise(a * 19, b * 6, 1));
       return [Math.cos(f) * (0.132 + Math.cos(c) * r), 0.20 + Math.sin(c) * r * 1.2, Math.sin(f) * (0.132 + Math.cos(c) * r), 0, 0, 0];
     });
-    // a little star: two shallow five-pointed pyramids, back to back
-    (function () {
-      var first = I.length;
-      [1, -1].forEach(function (z) { for (var i = 0; i < 10; i++) {
-        var a = i * 0.6283, b = a + 0.6283, r = i % 2 ? 0.42 : 1, q = i % 2 ? 1 : 0.42, A = [Math.sin(a) * r, Math.cos(a) * r, 0], B = [Math.sin(b) * q, Math.cos(b) * q, 0], C = [0, 0, 0.36 * z], n = cross([B[0] - A[0], B[1] - A[1], 0], [C[0] - A[0], C[1] - A[1], C[2]]), k = n[2] * z < 0 ? -1 : 1, o = P.length / 3;
-        [A, B, C].forEach(function (p) { P.push(p[0], p[1], p[2]); N.push(n[0] * k, n[1] * k, n[2] * k); U.push(0, 0, 0); });
-        I.push(o, o + 1, o + 2);
-      } });
-      add("star", first);
-    })();
     // scarf: a thick loop around the neck, two ends that hang over the chest, with a fringe
     grid("scarf", 60, 16, function (a, b) {
       var f = a * Math.PI * 2 + 0.9, c = b * Math.PI * 2, w = 1 + 0.10 * Math.sin(f * 3 + 1) + 0.05 * Math.sin(f * 7);
@@ -192,7 +182,7 @@
     "  n=bump(vL,n,uBp.x,uBp.y);n=bump(vL,n,uBp.z,uBp.w);",
     "  float v=no(vL*uBp.x*1.3+uSeed+5.),wrap=uMt.y,sheen=uMt.z,ro=uMt.x;",
     "  vec3 al=uAl*(1.+(v-.5)*min(uBp.y*1.1,.9)),sp=vec3(uMt.w);",
-    "  if(uMat<.5){float c=min(length(vL-uCk),length(vL-vec3(-uCk.x,uCk.yz)));al=mix(al,vec3(1.,.40,.30),step(.001,uCk.x)*.50*smoothstep(.115,.015,c));}",   // rosy cheeks
+    "  if(uMat<.5){float c=min(length(vL-uCk),length(vL-vec3(-uCk.x,uCk.yz)));al=mix(al,vec3(1.,.40,.30),step(.001,uCk.x)*.22*smoothstep(.115,.015,c));}",   // rosy cheeks
     "  else if(uMat>1.5&&uMat<2.5)al*=.82+.18*sin(vU.x*34.+1.2);",                                                                                          // rings of the carrot
     "  else if(uMat>4.5&&uMat<5.5){",                                                                                                                       // knitting: rows of v-stitches, white stripes at the ends
     "    float m=step(.5,uSeed.y),z=abs(fract(vU.y*(8.+2.*m))-.5)*2.,st=fract(vU.x*(13.+9.*m)+z*.55);",
@@ -207,7 +197,8 @@
     "  col+=al*mix(vec3(.34,.35,.38),vec3(.33,.41,.58),up)*ao*.56;",                                                                                        // snow below, night sky above
     "  col+=mix(vec3(1.),al*1.6+.12,.55)*(uAcc+vec3(0.,.16,.035)*uAcc.r)*(rim*1.5+.16*pow(1.-nv,1.2))*smoothstep(-.1,.9,dot(n,vec3(.894,.104,-.436)))*1.35*ao;",   // the glow of the ring from behind
     "  col+=vec3(.75,.85,1.)*rim*smoothstep(0.,1.,dot(n,vec3(-.781,.488,-.390)))*(.20+sheen)*ao+sheen*vec3(.6,.63,.7)*pow(1.-nv,3.)*(.35+.65*max(nl,0.))*ao;",
-    "  vec4 g=texture2D(uN,nq(floor(vL*58.+uSeed*9.)));col+=step(uMat,.5)*step(.955,g.z)*pow(max(dot(normalize(vec3(g.w,g.x,g.y)-.5+n*.55),H),0.),26.)*2.2*sh;",    // sparkling crystals
+    "  vec4 g=texture2D(uN,nq(floor(vL*58.+uSeed*9.)));col+=step(uMat,.5)*step(.965,g.z)*pow(max(dot(normalize(vec3(g.w,g.x,g.y)-.5+n*.55),H),0.),26.)*1.1*sh;",    // sparkling crystals
+    "  col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,.70)*vec3(.255,.262,.280);",                                                                             // night: darker and paler, so he stays in the background
     "  gl_FragColor=vec4(pow(1.-exp(-col*1.18),vec3(.4545)),1.);",
     "}"].join("\n");
   //          colour (null: the accent colour)  roughness, softness, fuzz, shine     bump: size, depth, size, depth
@@ -218,9 +209,8 @@
              [[0.028, 0.027, 0.030], 1,         [0.75, 0.12, 0.34, 0.030],           [60, 0.12, 1, 0]],          // 4 felt
              [null, 1,                          [0.85, 0.25, 0.22, 0.030],           [1, 0, 1, 0]],              // 5 scarf
              [null, 0.92,                       [0.55, 0.12, 0.10, 0.030],           [30, 0.05, 1, 0]],          // 6 hat band
-             [null, 0.62,                       [0.32, 0.12, 0.05, 0.050],           [14, 0.08, 1, 0]],          // 7 rubber boots
-             [[0.80, 0.80, 0.82], 1,            [0.70, 0.50, 0.20, 0.030],           [30, 0.55, 1, 0]],          // 8 wool
-             [[1.0, 0.60, 0.10], 1,             [0.34, 0.55, 0.10, 0.350],           [1, 0, 1, 0]]];             // 9 gold
+             [null, 0.16,                       [0.38, 0.12, 0.08, 0.050],           [14, 0.08, 1, 0]],          // 7 boots
+             [[0.80, 0.80, 0.82], 1,            [0.70, 0.50, 0.20, 0.030],           [30, 0.55, 1, 0]]];         // 8 wool
 
   function cssColor(name, fallback) {
     var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(), m = /^#([0-9a-f]{6})$/i.exec(v) || /^#([0-9a-f]{6})$/i.exec(fallback), k = parseInt(m[1], 16);
@@ -291,7 +281,7 @@
 
 
     /* pose: roll (radians on the screen), yaw, stretch, bob, waddle, step [l,r] = [forward, up], legs 0..1, kick [l,r],
-       arm {l:[swing, raise], r:[…]}, head [yaw, pitch, roll], hat [lift, tilt, slid over the eyes 0..1], dizzy 0..1 (stars around the head), time, eyes 0..1.4, mouth 0 smile … 1 "o", wind [x,z] */
+       arm {l:[swing, raise], r:[…]}, head [yaw, pitch, roll], hat [lift, tilt, slid over the eyes 0..1], eyes 0..1.4, mouth 0 smile … 1 "o", wind [x,z] */
     api.draw = function (s) {
       if (api.lost || !api.ready) return;
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -312,7 +302,7 @@
       part("cap", hat, 0, [0, 0, 0], { seed: [2, 0, 5] });
 
       part("nose", chain(head, T(0, 0.0, 0.335), RX(0.10), RY(0.04)), 2, [0, 0, 0], { hat: true });
-      var e = 0.055, open = Math.max(0.08, s.eyes), i, a;
+      var e = 0.050, open = Math.max(0.08, s.eyes), i, a;
       [-1, 1].forEach(function (d) { part("coal", chain(head, T(0.130 * d, 0.090, 0.320), RY(0.38 * d), S(e * (0.9 + 0.1 * open), e * open * 1.12, e * 0.6)), 1, [0, 0, 0], { seed: [d, 0, 0] }); });
       for (i = 0; i < 6; i++) {                          // six little stones: a smile that turns into an "o"
         a = -0.95 + i / 5 * 1.9;
@@ -327,12 +317,6 @@
       part("tail", mid, 5, [0, 0, 1], { seed: [0, 1, 0], wind: [s.wind[0], Math.abs(s.wind[0]) * 0.35, s.wind[1]] });
       part("armR", chain(mid, T(0.40, 0.10, 0.06), RX(s.arm.r[0]), RZ(s.arm.r[1])), 3, [0, 1, 0]);
       part("armL", chain(mid, T(-0.40, 0.10, 0.06), RX(s.arm.l[0]), RZ(-s.arm.l[1])), 3, [0, 1, 0]);
-
-      if (s.dizzy > 0.03) for (i = 0; i < 5; i++) {       // he sees stars
-        a = s.time * 3.6 + i * 1.2566;
-        var z5 = 0.105 * Math.min(1, s.dizzy * 3);
-        part("star", chain(head, T(Math.sin(a) * 0.60, 0.17 + 0.05 * Math.sin(a * 2 + 1), Math.cos(a) * 0.60), RY(a * 1.7), RZ(a), S(z5, z5, z5)), 9, [0, 0, 0]);
-      }
 
       [-1, 1].forEach(function (d, j) {                  // boots; the twig legs only show when he is lifted up
         var st = s.step[j], hang = s.legs * 0.34, L = chain(base, T(0.27 * d, -0.36, 0.13), RX(s.kick[j]), T(0, -hang, 0));
