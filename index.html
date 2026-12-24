@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="bs">
+<html lang="bs" class="sheet-on sheet-nav sheet-calm sheet-flat">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DigitalAdvero — Digitalizujemo vaš biznis</title>
 <meta name="description" content="Web stranice, Google profil, online rezervacije i automatizacija za lokalne biznise u Bosni i Hercegovini. Studentski tim iz Sarajeva.">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="theme-color" content="#0a0a0a">
+<meta name="theme-color" content="#f7f7f7">
 <!-- Live domain: digitaladvero.com (set in CNAME). If it ever changes, update it here, in sitemap.xml and robots.txt. -->
 <link rel="canonical" href="https://digitaladvero.com/">
 
@@ -16,35 +16,35 @@
 <meta property="og:title" content="DigitalAdvero — Digitalizujemo vaš biznis">
 <meta property="og:description" content="Web stranice, Google profil, online rezervacije i automatizacija za lokalne biznise u BiH.">
 <meta property="og:url" content="https://digitaladvero.com/">
-<meta property="og:image" content="https://digitaladvero.com/assets/og-image.png">
+<meta property="og:image" content="https://digitaladvero.com/assets/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="DigitalAdvero — digitalizujemo vaš biznis">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="DigitalAdvero — Digitalizujemo vaš biznis">
 <meta name="twitter:description" content="Web stranice, Google profil, online rezervacije i automatizacija za lokalne biznise u BiH.">
-<meta name="twitter:image" content="https://digitaladvero.com/assets/og-image.png">
+<meta name="twitter:image" content="https://digitaladvero.com/assets/og-image.jpg">
 
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 
 <script>
-/* Runs before first paint: turns on the animations and the short intro (skipped for "reduce motion" and for links to a section). */
+/* Runs before first paint: turns on the animations. The classes on <html> describe the first screen without scripts: a flat logo on
+   a white sheet. js/sheet.js draws the real one; a link to a section starts on the dark part of the page. */
 (function () {
-  var d = document.documentElement;
-  d.classList.add("js");
+  var d = document.documentElement, plain = d.className;
   var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!still && !location.hash) d.classList.add("intro-on");
+  d.className = "js" + (still ? " sheet-calm" : "") + (location.hash ? "" : " sheet-on sheet-nav");
   /* Safety net: if the scripts never load, show the page as it is. */
-  setTimeout(function () { if (!window.DA_READY) d.classList.remove("js", "intro-on"); }, 5000);
+  setTimeout(function () { if (!window.DA_READY || !window.DA_SHEET) d.className = plain; }, 5000);
 })();
 </script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700;125,800&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=15">
 
 <script type="application/ld+json">
 {
@@ -54,7 +54,7 @@
   "description": "Studentski tim iz Sarajeva koji lokalnim biznisima u Bosni i Hercegovini pravi web stranice, uređuje Google profil, postavlja online rezervacije i automatizaciju.",
   "url": "https://digitaladvero.com/",
   "logo": "https://digitaladvero.com/assets/apple-touch-icon.png",
-  "image": "https://digitaladvero.com/assets/og-image.png",
+  "image": "https://digitaladvero.com/assets/og-image.jpg",
   "email": "digitaladvero@gmail.com",
   "telephone": "+387 62 810 036",
   "address": { "@type": "PostalAddress", "addressLocality": "Sarajevo", "addressCountry": "BA" },
@@ -98,14 +98,6 @@
 
 <a class="skip" href="#sadrzaj">Preskoči na sadržaj</a>
 
-<!-- Intro: the logo, then the curtain lifts -->
-<div class="intro" id="intro" aria-hidden="true">
-  <div class="intro-in">
-    <svg class="intro-mark"><use href="#da-mark"/></svg>
-    <div class="intro-word"><span style="--i:0">D</span><span style="--i:1">I</span><span style="--i:2">G</span><span style="--i:3">I</span><span style="--i:4">T</span><span style="--i:5">A</span><span style="--i:6">L</span><span style="--i:7">A</span><span style="--i:8">D</span><span style="--i:9">V</span><span style="--i:10">E</span><span style="--i:11">R</span><span style="--i:12">O</span></div>
-  </div>
-</div>
-
 <!-- ======================= NAVIGATION ======================= -->
 <header class="nav" id="nav">
   <div class="wrap nav-in">
@@ -141,16 +133,22 @@
 
 <!-- ======================= HERO ======================= -->
 <section class="hero" id="top">
-  <div class="ring-css" aria-hidden="true"></div>
-  <div class="wrap hero-in">
-    <p class="label hero-label" data-reveal data-hero style="--d:.05s">Digitalizacija lokalnih biznisa</p>
-    <h1 class="display h1 hero-title" data-split data-hero>Digitalizujemo vaš biznis.</h1>
-    <div class="hero-cta" data-reveal data-hero style="--d:.45s">
-      <a href="#kontakt" class="btn btn-orange"><span class="roll"><span>Besplatne konsultacije</span></span><span class="btn-ic" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span></a>
+  <div class="sheet">
+    <div class="sheet-face">
+      <div class="sheet-grid">
+        <svg class="sheet-mark" aria-hidden="true"><use href="#da-mark"/></svg>
+        <h1 class="display hero-title" data-hero>Digitalizujemo vaš biznis.</h1>
+        <div class="hero-cta" data-reveal data-hero style="--d:1.15s">
+          <a href="#kontakt" class="btn btn-orange"><span class="roll"><span>Besplatne konsultacije</span></span><span class="btn-ic" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span></a>
+        </div>
+        <p class="lead hero-lead" data-reveal data-hero style="--d:1.25s">Web stranice, Google profil, online rezervacije i automatizacija — sve što vam treba da vas klijenti lakše pronađu, kontaktiraju i ponovo odaberu.</p>
+      </div>
     </div>
-    <div class="hero-foot">
-      <p class="hero-cap" data-reveal data-hero style="--d:.6s">Studentski tim iz Sarajeva.<br>Za lokalne biznise u BiH.</p>
-      <p class="lead hero-lead" data-reveal data-hero style="--d:.7s">Web stranice, Google profil, online rezervacije i automatizacija — sve što vam treba da vas klijenti lakše pronađu, kontaktiraju i ponovo odaberu.</p>
+  </div>
+  <div class="hero-behind">
+    <div class="wrap">
+      <p class="label">Digitalizacija lokalnih biznisa</p>
+      <p class="hero-cap">Studentski tim iz Sarajeva.<br>Za lokalne biznise u BiH.</p>
     </div>
   </div>
 </section>
@@ -237,7 +235,7 @@
         <p class="panel-aside" data-reveal style="--d:.15s">Programeri, dizajneri i ekonomisti iz Sarajeva. Svako od nas vidi vaš biznis iz drugog ugla — zajedno ga vidimo cijelog.</p>
       </div>
       <div class="panel-body">
-        <svg class="panel-mark" aria-hidden="true"><use href="#da-mark"/></svg>
+        <img class="panel-mark" src="assets/logo-cut.webp" width="480" height="287" alt="" loading="lazy">
         <p class="fill" data-fill>Mnogi lokalni biznisi su izvrsni u onome što rade, ali ih online gotovo niko ne vidi. Mi to mijenjamo.</p>
       </div>
       <ul class="trio">
@@ -369,11 +367,12 @@
 
 <div class="cursor" aria-hidden="true"></div>
 
-<script src="js/app.js?v=14" defer></script>
-<script src="js/ring.js?v=14" defer></script>
-<script src="js/ad.js?v=14" defer></script>
-<script src="js/snowman.js?v=14" defer></script>
-<script src="js/snow.js?v=14" defer></script>
-<script src="js/secret.js?v=14" defer></script>
+<script src="js/app.js?v=15" defer></script>
+<script src="js/sheet.js?v=15" defer></script>
+<script src="js/ring.js?v=15" defer></script>
+<script src="js/ad.js?v=15" defer></script>
+<script src="js/snowman.js?v=15" defer></script>
+<script src="js/snow.js?v=15" defer></script>
+<script src="js/secret.js?v=15" defer></script>
 </body>
 </html>

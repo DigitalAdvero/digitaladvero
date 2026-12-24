@@ -1,8 +1,9 @@
 /* DigitalAdvero — ring.js
    The glossy black ring with orange and white light behind the hero and the contact section.
-   One fixed WebGL canvas that ray-marches a slowly breathing torus. It only renders while the hero or the
-   contact section is on screen, turns with the scroll and the mouse, lowers its resolution on slow devices
-   and shows a still frame for "reduce motion". Without WebGL the CSS ring (.no-gl .ring-css) is used. */
+   One fixed WebGL canvas that ray-marches a slowly breathing torus. While the white sheet is in front (js/sheet.js)
+   the ring stands behind the letter D; as the camera flies through, it takes its usual place. It only renders while
+   the hero or the contact section is on screen, turns with the scroll and the mouse, lowers its resolution on slow
+   devices and shows a still frame for "reduce motion". Without WebGL the contact section uses a CSS ring (.no-gl .ring-css). */
 (function () {
   "use strict";
   var hero = document.getElementById("top");
@@ -23,14 +24,14 @@
   var VS = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
   var FS = [
     "precision highp float;",
-    "uniform vec2 uRes; uniform float uTime; uniform mat3 uM; uniform vec3 uPos;",
+    "uniform vec2 uRes; uniform float uTime; uniform mat3 uM; uniform vec3 uPos; uniform float uTube;",
     "const vec3 OR = vec3(1.0, 0.353, 0.122);",
     // the ring: a torus whose tube gently swells and whose rim waves, so the light keeps sliding over it
     "float map(vec3 p){",
     "  vec3 q = p * uM;",
     "  float a = atan(q.z, q.x);",
     "  q.y += 0.075 * sin(a * 3.0 + uTime * 0.55) + 0.03 * sin(a * 5.0 - uTime * 0.9);",
-    "  float r = 0.2 + 0.035 * sin(a * 2.0 - uTime * 0.4);",
+    "  float r = uTube + 0.035 * sin(a * 2.0 - uTime * 0.4);",
     "  return length(vec2(length(q.xz) - 1.0, q.y)) - r;",
     "}",
     "vec3 nrm(vec3 p){",
@@ -71,14 +72,15 @@
     "      vec3 r = reflect(rd, n);",
     "      float F = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);",
     "      float film = pow(1.0 - ndv, 2.2);",
-    "      col = vec3(0.01) + env(r) * (0.1 + 0.9 * F);",
-    "      col += mix(OR, vec3(1.0, 0.92, 0.85), smoothstep(0.6, 1.0, film)) * film * 0.5;",
+    // the white reflections end where the orange rim begins: mixed, they would turn pink
+    "      col = vec3(0.01) + env(r) * (0.1 + 0.9 * F) * (1.0 - smoothstep(0.35, 0.8, film));",
+    "      col += OR * smoothstep(0.36, 0.95, film) * 0.8;",
     "      col += pow(max(dot(r, normalize(vec3(0.35, 0.85, 0.5))), 0.0), 90.0) * 1.6;",
     "      a = 1.0;",
     "    } else {",
     "      float px = 1.8 * tdm / (1.45 * uRes.y);",
     "      float cov = 1.0 - smoothstep(0.0, px, dm);",
-    "      col = mix(OR, vec3(1.0), 0.3) * cov * 0.8;",
+    "      col = vec3(1.0, 0.41, 0.13) * cov * 0.95;",
     "      a = cov;",
     "    }",
     "    float g = exp(-max(dm, 0.0) * 8.0) * (1.0 - a) * 0.22;",
@@ -107,7 +109,7 @@
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   var U = {};
-  ["uRes", "uTime", "uM", "uPos"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+  ["uRes", "uTime", "uM", "uPos", "uTube"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
   gl.clearColor(0, 0, 0, 0);
   document.body.insertBefore(canvas, document.body.firstChild);
 
@@ -132,7 +134,7 @@
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function pose(time) {
     var H = window.innerHeight, asp = window.innerWidth / H;
-    var hp = clamp(window.scrollY / (hero.offsetHeight || H), 0, 1);
+    var hp = clamp((window.scrollY - hero.offsetHeight + H) / H, 0, 1);      // 0 = the last screen of the hero, 1 = it has scrolled away
     var wide = asp >= 1, P;
     var r = cta ? cta.getBoundingClientRect() : null;
     if (r && hp >= 1 && r.top < H) {
@@ -142,6 +144,12 @@
     } else {
       P = wide ? { rx: 1.02 + hp * 0.5, rz: -0.3 + hp * 0.2, x: 0.44 + (asp - 1.6) * 0.05, y: -0.6 + hp * 0.3, z: 2.15 - hp * 0.25 }
                : { rx: 1.1 + hp * 0.4, rz: -0.35 + hp * 0.2, x: 0.05, y: -0.42 + hp * 0.25, z: 2.9 - hp * 0.3 };
+    }
+    var L = window.DA_SHEET;
+    if (L && L.go < 1) {
+      var e = L.go * L.go * (3 - 2 * L.go), mix = function (a, b) { return a + (b - a) * e; };
+      var z = 1.45 / (L.r * 1.24);
+      P = { rx: mix(0.98, P.rx), rz: mix(-0.38, P.rz), x: mix(L.x + 0.08 * L.r, P.x), y: mix(L.y - 0.13 * L.r, P.y), z: z * Math.pow(P.z / z, e), tube: mix(0.39, 0.2) };
     }
     P.ry = time * 0.12;
     P.rx += mouse.sy * 0.06;
@@ -163,14 +171,18 @@
     gl.uniform1f(U.uTime, time);
     gl.uniformMatrix3fv(U.uM, false, matrix(P.rx, P.ry, P.rz));
     gl.uniform3f(U.uPos, P.x, P.y, P.z);
+    gl.uniform1f(U.uTube, P.tube || 0.2);
+    gl.disable(gl.SCISSOR_TEST);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    var L = window.DA_SHEET, b = L && L.go < 0.004 && L.box, cw = canvas.width, ch = canvas.height;
+    if (b) { gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(b[0] * cw), Math.floor((1 - b[3]) * ch), Math.ceil((b[2] - b[0]) * cw), Math.ceil((b[3] - b[1]) * ch)); }      // only the part that shows through the D
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   /* ---------- loop: only while the hero or the contact section is visible ---------- */
-  var visHero = true, visCta = false, revealed = !!window.DA_REVEALED || !root.classList.contains("intro-on");
+  var visHero = true, visCta = false;
   var raf = 0, t0 = performance.now(), lastFrame = 0, lastScroll = 0, slow = 0, frames = 0, lost = false, covered = false;
-  function active() { return !lost && revealed && !covered && (visHero || visCta) && !document.hidden; }
+  function active() { return !lost && !covered && (visHero || visCta) && !document.hidden; }
   function frame(now) {
     raf = 0;
     if (!active()) { canvas.classList.remove("is-on"); return; }
@@ -199,7 +211,6 @@
     io.observe(hero);
     if (cta) io.observe(cta);
   }
-  document.addEventListener("da:reveal", function () { revealed = true; kick(); });
   // rest while the hidden logo scene (secret.js) covers the page
   new MutationObserver(function () { covered = !!document.querySelector(".secret-overlay"); lastFrame = 0; kick(); }).observe(document.body, { childList: true });
   document.addEventListener("visibilitychange", function () { lastFrame = 0; kick(); });

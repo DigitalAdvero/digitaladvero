@@ -1,5 +1,5 @@
 /* DigitalAdvero — app.js
-   1 intro · 2 text split into lines · 3 reveals · 4 smooth scroll + anchor links · 5 scroll effects
+   1 waiting for the font · 2 text split into lines · 3 reveals · 4 smooth scroll + anchor links · 5 scroll effects
    6 marquee · 7 cursor · 8 service cards on touch · 9 menu · 10 contact form · 11 cookies · 12 init
    No libraries. Everything degrades to a normal, fully visible page without JavaScript or with "reduce motion". */
 (function () {
@@ -15,39 +15,12 @@
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var vh = window.innerHeight;
 
-  /* ---------- 1. Intro ---------- */
-  function runIntro(done) {
-    var intro = $("#intro");
-    if (!intro || !root.classList.contains("intro-on")) {
-      if (intro && intro.parentNode) intro.parentNode.removeChild(intro);
-      root.classList.remove("intro-on");
-      done();
-      return;
-    }
-    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-    window.scrollTo(0, 0);
-    root.classList.add("is-locked");
-    setTimeout(function () { intro.classList.add("s1"); }, 60);
-    // the wordmark waits for its font (at most ~1 s), then the curtain lifts
-    whenFonts(380, 1000, function () {
-      intro.classList.add("s2");
-      setTimeout(function () { intro.classList.add("s3"); done(); }, 1050);
-      setTimeout(function () {
-        if (intro.parentNode) intro.parentNode.removeChild(intro);
-        root.classList.remove("intro-on", "is-locked");
-      }, 2150);
-    });
-  }
-  var fontsLoaded = !(doc.fonts && doc.fonts.ready);
-  if (!fontsLoaded) doc.fonts.ready.then(function () { fontsLoaded = true; }, function () { fontsLoaded = true; });
-  // run fn once the fonts are in, but not before minMs and not after maxMs
-  function whenFonts(minMs, maxMs, fn) {
-    var t0 = Date.now(), fired = false;
-    (function check() {
-      if (fired) return;
-      var dt = Date.now() - t0;
-      if ((fontsLoaded && dt >= minMs) || dt >= maxMs) { fired = true; fn(); } else setTimeout(check, 40);
-    })();
+  /* ---------- 1. Waiting for the font ---------- */
+  // runs fn once the font of the headline is in, but not after maxMs
+  function whenFont(maxMs, fn) {
+    var fired = false, go = function () { if (!fired) { fired = true; fn(); } };
+    setTimeout(go, maxMs);
+    try { doc.fonts.load('500 1em "Inter Tight"', "VAŠ").then(go, go); } catch (e) { go(); }
   }
 
   /* ---------- 2. Text split into lines (for the line-by-line reveal) ---------- */
@@ -478,7 +451,7 @@
   initCursor();
   initSmooth();
 
-  // Line splitting and measuring wait for the fonts (or 1.2 s at most); the intro starts right away.
+  // The headline, line splitting and measuring wait for the font (1 s at most), so no text changes shape in front of the visitor.
   var started = false;
   function start() {
     if (started) return;
@@ -489,14 +462,9 @@
     initReveals();
     update();
   }
-  if (doc.fonts && doc.fonts.ready) {
-    doc.fonts.ready.then(function () {
-      if (started) { doSplits(); fitWordmark(); marquees.forEach(fillMarquee); } else start();
-    }, start);
-  }
-  setTimeout(start, 1200);
-  initCookies(root.classList.contains("intro-on") ? 2300 : 900);
-  runIntro(function () { start(); revealHero(); });
+  whenFont(1000, function () { start(); revealHero(); });
+  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { if (started) { doSplits(); fitWordmark(); marquees.forEach(fillMarquee); } });      // fonts that came later
+  initCookies(900);
 
   window.addEventListener("scroll", onScroll, { passive: true });
   var lastW = window.innerWidth, rt = 0;
