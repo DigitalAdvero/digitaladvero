@@ -323,8 +323,9 @@ svg use { pointer-events: none; }
 .field.is-bad input { border-bottom-color: var(--orange); }
 .form-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; margin-top: .4rem; }
 .form-note { max-width: 30ch; font-size: .78rem; color: var(--w55); }
-.form-ok { grid-column: 1 / -1; display: none; font-size: .92rem; color: var(--orange); }
-.form-ok.is-shown { display: block; }
+.form-ok { grid-column: 1 / -1; font-size: .92rem; color: var(--orange); }
+.form-ok:empty { position: absolute; }              /* stays in the page for screen readers, takes no space */
+.form-ok a { color: var(--white); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 
 /* ---------- Footer ---------- */
 .footer { position: relative; z-index: 1; overflow: hidden; background: var(--black); padding-top: clamp(5rem, 10vw, 8rem); border-top: 1px solid var(--w08); }

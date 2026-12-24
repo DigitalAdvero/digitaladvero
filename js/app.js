@@ -331,19 +331,58 @@
     window.addEventListener("resize", function () { if (window.innerWidth > 900) setMenu(false); });
   }
 
-  /* ---------- 10. Contact form (opens the visitor's email app — GitHub Pages is static) ---------- */
+  /* ---------- 10. Contact form: sent from the page through Web3Forms, which emails it to digitaladvero@gmail.com ---------- */
+  // Without this script the browser posts the form to Web3Forms by itself (action, method and the hidden fields in index.html).
   function initForm() {
-    var form = $("#contactForm"), ok = $("#formOk");
-    if (!form) return;
-    var required = ["f-name", "f-biz", "f-contact"];
+    var form = $("#contactForm"), out = $("#formOk");
+    if (!form || !out || !window.fetch || !window.AbortController) return;
+    form.noValidate = true;   // our own messages under the fields
+    var AGAIN = ' Vaš tekst je ostao upisan, pa pokušajte ponovo ili nam se javite direktno: <a href="mailto:digitaladvero@gmail.com">digitaladvero@gmail.com</a> ili <a href="tel:+38762810036">+387 62 810 036</a>.';
+    var SAY = {
+      sent: "Hvala! Vaš upit je poslan. Javit ćemo vam se uskoro.",
+      offline: "Nema internet veze, pa upit nije poslan." + AGAIN,
+      refused: "Upit nije poslan." + AGAIN,
+      unsure: "Nismo dobili potvrdu da je upit poslan." + AGAIN
+    };
+    var required = ["f-name", "f-biz", "f-contact"], sending = false;
+    var btn = $('[type="submit"]', form), roll = $(".roll", btn), label = $("span", roll), idle = label.textContent;
     var val = function (id) { var el = doc.getElementById(id); return el ? el.value.trim() : ""; };
+    var hidden = function (name) { return $('[name="' + name + '"]', form) || {}; };
     var isContact = function (v) { return /\S+@\S+\.\S+/.test(v) || v.replace(/\D/g, "").length >= 6; };
+
+    // the message sits under the button, so bring it into view if it is below the screen
+    function say(html) {
+      out.innerHTML = html;
+      var below = out.getBoundingClientRect().bottom + 20 - window.innerHeight;
+      if (html && below > 0) scrollToY(window.scrollY + below);
+    }
+    function setSending(on) {
+      sending = on;
+      form.setAttribute("aria-busy", String(on));
+      btn.setAttribute("aria-disabled", String(on));
+      roll.style.minWidth = on ? roll.offsetWidth + "px" : "";   // the button keeps its width
+      label.textContent = on ? "Šaljemo…" : idle;
+    }
+    // "sent" only when Web3Forms confirms it, "refused" when it says no, "unsure" when there is no clear answer
+    function send(data) {
+      var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 15000);
+      return fetch(form.getAttribute("action"), {
+        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(data), signal: stop.signal
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (r.ok && j && j.success === true) return "sent";
+          return (r.status >= 400 && r.status < 500) || (j && j.success === false) ? "refused" : "unsure";
+        });
+      }).catch(function () { return "unsure"; }).then(function (how) { clearTimeout(timer); return how; });
+    }
+
     required.forEach(function (id) {
       var el = doc.getElementById(id);
       el.addEventListener("input", function () { el.closest(".field").classList.remove("is-bad"); el.removeAttribute("aria-invalid"); });
     });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (sending) return;
       var first = null;
       required.forEach(function (id) {
         var el = doc.getElementById(id), v = el.value.trim();
@@ -351,10 +390,22 @@
         el.closest(".field").classList.toggle("is-bad", bad);
         if (bad) { el.setAttribute("aria-invalid", "true"); if (!first) first = el; } else el.removeAttribute("aria-invalid");
       });
-      if (first) { if (ok) ok.classList.remove("is-shown"); first.focus(); return; }
-      var msg = "Ime i prezime: " + val("f-name") + "\nBiznis: " + val("f-biz") + "\nKontakt: " + val("f-contact") + "\n\nPoruka:\n" + (val("f-msg") || "-");
-      if (ok) ok.classList.add("is-shown");
-      window.location.href = "mailto:digitaladvero@gmail.com?subject=" + encodeURIComponent("Upit s web stranice — " + val("f-biz")) + "&body=" + encodeURIComponent(msg);
+      if (first) { say(""); first.focus(); return; }
+      if (navigator.onLine === false) { say(SAY.offline); return; }
+      var mail = val("f-contact").match(/[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>().]{2,}/);
+      var data = {
+        access_key: hidden("access_key").value, subject: hidden("subject").value + " - " + val("f-biz"), from_name: hidden("from_name").value,
+        "Ime i prezime": val("f-name"), "Biznis": val("f-biz"), "Kontakt": val("f-contact"), "Poruka": val("f-msg") || "-", "Poslano sa": "početna stranica"
+      };
+      if (mail) data.replyto = mail[0];   // "Reply" in Gmail then goes to the visitor
+      if (hidden("botcheck").checked) data.botcheck = true;
+      setSending(true);
+      say("Šaljemo upit…");
+      send(data).then(function (how) {
+        setSending(false);
+        if (how === "sent") form.reset();
+        say(SAY[how]);
+      });
     });
   }
 

@@ -34,7 +34,7 @@ assets/           favicon + app icons, og-image.png (link preview), story-* file
 - **Text:** edit `index.html`. Headings with `data-split` are split into lines automatically for the reveal animation.
 - **Services:** the eight cards in the `#usluge` section. Prices are intentionally not on the site.
 - **Colours:** `--black`, `--white`, `--orange` at the top of `css/style.css`.
-- **Contact form:** GitHub Pages is static, so the form opens the visitor's email app with the message filled in (`digitaladvero@gmail.com`). For real submissions, point it at a form service such as Formspree or Web3Forms.
+- **Contact form:** GitHub Pages is static, so the form sends the inquiry through [Web3Forms](https://web3forms.com), which emails it to `digitaladvero@gmail.com`. The access key is in the hidden `access_key` field in `index.html`; it is public by design and can only send to that inbox. The page thanks the visitor only after Web3Forms confirms the inquiry; otherwise it keeps the text and shows our email and phone.
 
 ## Cookies
 

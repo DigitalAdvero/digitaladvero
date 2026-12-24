@@ -259,7 +259,12 @@
     </div>
     <div class="cta-side">
       <p class="lead" data-reveal>Recite nam šta vam treba. Prvi razgovor je besplatan i bez obaveza.</p>
-      <form class="form" id="contactForm" novalidate data-reveal style="--d:.1s">
+      <form class="form" id="contactForm" action="https://api.web3forms.com/submit" method="POST" data-reveal style="--d:.1s">
+        <!-- Web3Forms emails the inquiry to digitaladvero@gmail.com. The access key is public by design: it can only send to our own inbox. -->
+        <input type="hidden" name="access_key" value="168b7853-485f-4437-91ed-bcd1ed3aceba">
+        <input type="hidden" name="subject" value="Novi upit sa web stranice">
+        <input type="hidden" name="from_name" value="DigitalAdvero web stranica">
+        <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" hidden>
         <div class="field">
           <label for="f-name">Ime i prezime</label>
           <input id="f-name" name="name" type="text" autocomplete="name" required aria-describedby="e-name">
@@ -280,10 +285,10 @@
           <textarea id="f-msg" name="message" rows="3" placeholder="Npr. trebam web stranicu i online rezervacije."></textarea>
         </div>
         <div class="form-foot">
-          <p class="form-note">Klikom na dugme otvara se vaš email program s popunjenom porukom.</p>
+          <p class="form-note">Upit nam stiže na email preko servisa Web3Forms.</p>
           <button type="submit" class="btn btn-orange"><span class="roll"><span>Pošaljite poruku</span></span><span class="btn-ic" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span></button>
         </div>
-        <p class="form-ok" id="formOk" role="status">Hvala! Otvara se vaš email s popunjenom porukom — samo kliknite Pošalji.</p>
+        <p class="form-ok" id="formOk" role="status"></p>
       </form>
     </div>
   </div>
