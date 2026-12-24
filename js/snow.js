@@ -67,7 +67,7 @@
     say.style.transform = "translate3d(-300px,-200px,0)"; say.classList.add("is-on");
     setTimeout(function () { say.classList.remove("is-on"); }, 400);
   }
-  // he comes when the headline and the bow (bow.js) have had their moment
+  // he comes when the headline has had its moment
   function invite() { setTimeout(function () {
     if (!window.DA_Snowman) return;
     gcv = el("canvas", "sm-gl", man); model = window.DA_Snowman(gcv);
