@@ -168,6 +168,12 @@ svg use { pointer-events: none; }
 .sheet-calm .sheet { position: relative; height: 100vh; height: 100svh; }
 .sheet-gl { position: absolute; inset: 0; z-index: 1; display: none; width: 100%; height: 100%; pointer-events: none; }
 .sheet-on .sheet-gl { display: block; }
+/* touch: the camera glides after the finger, so the sheet stays on the screen, above the next sections, until the camera is through */
+.sheet-touch .sheet { position: fixed; left: 0; right: 0; }
+.sheet-touch.sheet-on .hero { z-index: 2; }
+.sheet-touch:not(.sheet-on) .sheet { visibility: hidden; }
+.sheet-touch .sheet-face { will-change: transform, opacity; }        /* moves as a finished picture instead of being printed anew every time */
+.sheet-touch.sheet-on .nav.is-scrolled { -webkit-backdrop-filter: none; backdrop-filter: none; }      /* blurring a moving picture anew every time is slow */
 .sheet-face { position: absolute; inset: 0; z-index: 2; container-type: size; color: var(--black); transform-origin: 0 0; }
 .sheet-face::before { content: ""; position: absolute; inset: 0; background: var(--sheet); }
 .sheet-ready .sheet-face::before { visibility: hidden; }
@@ -299,6 +305,7 @@ svg use { pointer-events: none; }
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
   animation: shimmer 3.4s linear infinite;
 }
+.js .magic:not(.is-seen) .magic-word { animation-play-state: paused; }      /* it is painted anew in every picture, so it only runs while it is on the screen */
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
 
 /* ---------- Process ---------- */
@@ -446,7 +453,7 @@ svg use { pointer-events: none; }
 .has-cursor input, .has-cursor textarea { cursor: text; }
 
 /* ---------- WebGL ring + fallback ---------- */
-.ring-gl { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 1.4s var(--ease); }
+.ring-gl { position: fixed; top: 0; left: 0; z-index: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; opacity: 0; transition: opacity 1.4s var(--ease); }
 .ring-gl.is-on { opacity: 1; }
 .ring-css { display: none; }
 .no-gl .ring-css {
@@ -574,7 +581,7 @@ svg use { pointer-events: none; }
 }
 
 /* ---------- Winter: snow and the snowman (js/snow.js, js/snowman.js) ---------- */
-.snow { position: fixed; inset: 0; z-index: 110; width: 100%; height: 100%; pointer-events: none; }
+.snow { position: fixed; bottom: 0; left: 0; z-index: 110; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; }
 /* everything in .snowman is placed from the bottom left corner of the screen */
 .snowman { position: fixed; left: 0; bottom: 0; bottom: env(safe-area-inset-bottom, 0px); z-index: 115; width: 0; height: 0; pointer-events: none; transition: opacity .4s; }
 .sm-man, .sm-hit, .sm-shadow, .sm-say { position: absolute; left: 0; top: 0; }

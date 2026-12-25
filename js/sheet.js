@@ -2,6 +2,8 @@
    The first screen is the logo: one white sheet with the DA mark cut through it. Behind the sheet is the page itself
    (the glossy ring on black, js/ring.js), so the cut is a window with real depth: its walls follow the mouse, and
    scrolling flies the camera through the letter D. The shape is read from the path the header uses (#da-mark).
+   On a touch screen the page jumps along with the finger, so there the camera glides after it (follow) and the sheet
+   stays on the screen until the camera is through. Nothing gets a new size while the camera moves: that makes a phone stutter.
    With "reduce motion", or without a graphics card, nothing flies: the sheet scrolls away like any first screen.
    Without WebGL the flat mark on a white sheet stays (.sheet-flat). */
 (function () {
@@ -16,9 +18,12 @@
   var mix = function (a, b, t) { return a + (b - a) * t; };
   var smooth = function (a, b, v) { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
   var reduce = media("(prefers-reduced-motion: reduce)");
+  var touch = !media("(hover: hover) and (pointer: fine)") || Math.min(screen.width, screen.height) < 600;      // some phones say they have a mouse
   var calm = reduce, drawn = false, soft = false;                    // calm: no flight · drawn: WebGL draws the sheet · soft: no graphics card
-  // read by ring.js: go = 0 while the ring stands behind the letter D, 1 = its usual place; x, y, r, box = where the D is
-  var state = window.DA_SHEET = { go: 0, x: 0, y: 0, r: 0.3, box: null };
+  // read by ring.js: go = 0 while the ring stands behind the letter D, 1 = its usual place · x, y, r = the D on the screen (px)
+  // hole = the letter D as triangles, with k, ox, oy = its scale and place now · busy = the camera moves · sharp = share of the points to draw
+  // read by app.js and snow.js: covers = the sheet hides the page · touch = the camera glides
+  var state = window.DA_SHEET = { go: 0, x: 0, y: 0, r: 200, hole: null, k: 1, ox: 0, oy: 0, busy: false, sharp: 1, covers: false, touch: false };
 
   /* ---------- the mark as points and strips of triangles ---------- */
   function points(d) {
@@ -55,7 +60,21 @@
       var p0 = seg[(i + n - 1) % n], p1 = seg[i], mx = p0[0] + p1[0], my = p0[1] + p1[1], len = mx * mx + my * my, m = 2 / Math.max(0.35, len);
       vert.push({ round: p0[0] * p1[0] + p0[1] * p1[1] > 0.9, m: [mx * m, my * m], s: [mx / Math.sqrt(len || 1), my / Math.sqrt(len || 1)] });
     }
-    return { q: q, seg: seg, vert: vert, who: who };
+    return { q: q, seg: seg, vert: vert, who: who, sg: sg };
+  }
+  // the outline as triangles, a little larger than the letter: corners that stick out are cut off one by one
+  function triangles(s) {
+    var q = s.q.map(function (p, i) { return [p[0] - s.vert[i].m[0] * 1.6, p[1] - s.vert[i].m[1] * 1.6]; }), out = [], found = true;
+    var side = function (a, b, c) { return ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) * s.sg; };
+    while (q.length > 2 && found) {
+      found = false;
+      for (var i = 0; i < q.length && !found; i++) {
+        var a = q[(i + q.length - 1) % q.length], b = q[i], c = q[(i + 1) % q.length];
+        found = side(a, b, c) >= 0 && !q.some(function (p) { return p !== a && p !== b && p !== c && side(a, b, p) >= 0 && side(b, c, p) >= 0 && side(c, a, p) >= 0; });
+        if (found) { out.push(a[0], a[1], b[0], b[1], c[0], c[1]); q.splice(i, 1); }
+      }
+    }
+    return out;
   }
   function strips(shapes, z0, z1, w) {                                // w = 0: the walls, front to back; else a band along the edge
     shapes.forEach(function (s) {
@@ -148,6 +167,7 @@
     shapes.forEach(function (s) {
       [0, 1].forEach(function (z) { add("fan" + s.who + z, function () { s.q.forEach(function (p) { v(p[0], p[1], z, 0, 0, 0, s.who); }); }); });
     });
+    state.hole = triangles(shapes[0]);
     add("walls", function () { strips(shapes, 0, 1, 0); });
     add("rim", function () { strips(shapes, 0, 0, -0.42); });
     add("glow", function () { strips(shapes, 1, 1, 7); });
@@ -162,13 +182,15 @@
 
   /* ---------- where the mark sits ---------- */
   var DEEP = 0.062, AIM = [47, 15.4];                                 // thickness of the sheet · the point in the upper bar of the D the camera flies to
-  var W = 0, H = 0, S0 = 1, O = [0, 0], travel = 1, half = 39, quality = 1, stale = true;
+  var W = 0, H = 0, S0 = 1, O = [0, 0], travel = 1, length = 0, half = 39, quality = 1, fitted = 1, stale = true;
   function measure() {
-    W = stage.clientWidth; H = stage.clientHeight;
+    var w = stage.clientWidth, h = stage.clientHeight, l = hero.offsetHeight;
+    if (w === W && h === H && l === length) return;                    // only the address bar of a phone moved
+    W = w; H = h; length = l;
     var t = face.style.transform; face.style.transform = "none";
     var r = flat.getBoundingClientRect(), s = stage.getBoundingClientRect(); face.style.transform = t;
     S0 = r.width / 215.5; O = [r.left - s.left - W / 2 - 2 * S0, r.top - s.top - H / 2 - S0];      // px from the middle of the sheet to the origin of the mark
-    travel = Math.max(1, hero.offsetHeight - H * 1.12); half = nav ? nav.offsetHeight / 2 : half;
+    travel = Math.max(1, length - H * 1.12); half = nav ? nav.offsetHeight / 2 : half;
     if (drawn && front) size();
     place(0);
     stale = true;
@@ -177,12 +199,13 @@
     var k = soft ? 1 : Math.min(clamp(window.devicePixelRatio || 1, 1.5, W < 760 ? 2 : 1.75), Math.sqrt(6e6 / (W * H))) * quality;
     var w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; stale = true; }
+    fitted = quality;
   }
-  // tells the ring where the D is, in units of the screen height (y up). The sheet can be taller than the screen: phones with an address bar
+  // tells the ring where the D is while the logo stands still
   function place(scrolled) {
-    var h = window.innerHeight, x = W / 2 + O[0], y = H / 2 + O[1] - scrolled;
-    state.x = (O[0] + 66 * S0) / h; state.y = (h / 2 - y - 64 * S0) / h; state.r = 50 * S0 / h;
-    state.box = [(x + S0) / W, clamp(y / h, 0, 1), Math.min(1, (x + 138 * S0) / W), clamp((y + 131 * S0) / h, 0, 1)];
+    var x = W / 2 + O[0], y = H / 2 + O[1] - scrolled, k = 1 / (1 + DEEP);
+    state.x = x + 66 * S0; state.y = y + 64 * S0; state.r = 50 * S0;
+    state.k = S0 * k; state.ox = W / 2 + O[0] * k; state.oy = H / 2 + O[1] * k - scrolled;
   }
 
   /* ---------- the flight: p = 0 the logo … 1 through the D · cut = 0 a blank sheet … 1 the letters are cut ---------- */
@@ -195,6 +218,8 @@
   }
   function draw(p, cut) {
     var c = camera(p), deep = DEEP * (1 - Math.pow(1 - cut, 3)), open = c.z > 0.012;
+    var k = S0 / (c.z + deep);
+    state.k = k; state.ox = W / 2 + c.V[0] - c.x * k; state.oy = H / 2 + c.V[1] - c.y * k;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.disable(gl.BLEND); gl.depthMask(true); gl.stencilMask(255); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.enable(gl.STENCIL_TEST);
@@ -217,24 +242,36 @@
       gl.enable(gl.BLEND); gl.stencilFunc(gl.EQUAL, 0, 1); mesh(4, "rim");
     }
     stale = false;
-    // whatever is printed on the sheet moves with it
-    var s = 1 / Math.max(c.z, 0.02), tx = W / 2 + c.V[0] - s * (W / 2 + O[0]) - c.x * S0 * s, ty = H / 2 + c.V[1] - s * (H / 2 + O[1]) - c.y * S0 * s;
-    face.style.transform = p > 0.0005 ? "matrix(" + s + ",0,0," + s + "," + tx + "," + ty + ")" : "none";
-    face.style.opacity = (1 - smooth(0.12, 0.42, p)).toFixed(3);
-    face.style.visibility = p > 0.42 ? "hidden" : "visible";
+    // whatever is printed on the sheet moves with it, until it has faded
+    var see = p < 0.42;
+    if (see) {
+      var s = 1 / c.z, tx = W / 2 + c.V[0] - s * (W / 2 + O[0]) - c.x * S0 * s, ty = H / 2 + c.V[1] - s * (H / 2 + O[1]) - c.y * S0 * s;
+      face.style.transform = p > 0.0005 ? "matrix(" + s + ",0,0," + s + "," + tx + "," + ty + ")" : "none";
+      face.style.opacity = (1 - smooth(0.12, 0.42, p)).toFixed(3);
+    }
+    if (see !== printed) { printed = see; face.style.visibility = see ? "visible" : "hidden"; }
     return open ? H / 2 + c.V[1] + (1 - c.y) * S0 / c.z : -1;         // where the upper edge of the opening is now
   }
 
   /* ---------- what the rest of the page knows: is the sheet in front, and does the header lie on it ---------- */
-  var front = null, above = null;
+  var front = null, above = null, printed = null;
   function setFront(on) {
     if (on === front) return;
     front = on;
+    state.covers = on && !calm;
     root.classList.toggle("sheet-on", on);
     if (theme) theme.setAttribute("content", on ? "#f7f7f7" : "#0a0a0a");
     if (drawn && on) size();
-    if (drawn && !on) canvas.width = canvas.height = 1;               // gives the memory back while the rest of the page is read
-    if (!calm && !on) face.style.visibility = "hidden";
+    if (!calm && !on) { printed = false; face.style.visibility = "hidden"; }
+    try { doc.dispatchEvent(new CustomEvent("da:sheet")); } catch (e) {}
+  }
+  // further down the page the canvas gives its memory back; it returns before the sheet does. Any other new size waits until the page stands still
+  var rest = 0;
+  function park() {
+    var near = window.scrollY < length + H * 1.5;
+    if (near !== canvas.width > 1) { if (near) size(); else canvas.width = canvas.height = 1; }
+    clearTimeout(rest);
+    rest = setTimeout(function () { if (drawn && state.go === 1 && canvas.width > 1) size(); }, 300);
   }
   function setNav(on) { if (on !== above) { above = on; root.classList.toggle("sheet-nav", on); } }
 
@@ -251,38 +288,67 @@
     });
   }
 
+  /* ---------- touch: the camera glides after the finger, and even after a quick flick it shows the whole passage ---------- */
+  var at = -1, speed = 0;
+  function follow(aim, dt) {
+    if (at < 0) at = Math.min(aim, 1);
+    for (var n = Math.ceil(dt / 0.008), h = dt / n, i = 0; i < n; i++) {
+      speed += (clamp((aim - at) / 0.13, -1.55, 1.55) - speed) * (1 - Math.exp(-h / 0.035));
+      at += speed * h;
+    }
+    if (at >= 1 || at <= 0 || (Math.abs(aim - at) < 0.0004 && Math.abs(speed) < 0.004)) { at = clamp(Math.abs(aim - at) < 0.0004 ? aim : at, 0, 1); speed = 0; }
+    return at;
+  }
+
+  /* ---------- keeping up: when the pictures of the flight come late, the ring is drawn with fewer points at once and the sheet as soon as it stands still ---------- */
+  var LESS = [1, 0.8, 0.64, 0.5], SHEET = [1, 1, 0.8, 0.7], less = 0, first = 0, late = [];
+  function watch(dt) {
+    if (less < 0 || dt > 250) return;
+    var n = late.push(dt);
+    if (n < 5) return;
+    var avg = late.slice().sort(function (a, b) { return a - b; }).slice(0, n - 2).reduce(function (a, b) { return a + b; }) / (n - 2);      // two hiccups do not count
+    if (n < 9 && avg < 28) return;                                    // far too slow shows after five pictures, a little too slow after nine
+    late = [];
+    if (avg < 21) return;
+    if (less < 3) { first = first || avg; less = Math.min(3, less + (avg < 28 ? 1 : 2)); quality = SHEET[less]; }
+    else if (fitted === quality && avg > first * 0.9) { less = -1; quality = 1; }          // nothing helped: the limit is somewhere else (battery saver)
+  }
+
   /* ---------- run ---------- */
-  var raf = 0, t0 = 0, last = 0, slow = 0, CUT = 1250;
-  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  var raf = 0, t0 = 0, last = 0, before = -1, moving = false, CUT = 1250;
+  function kick() { if (!raf) { raf = requestAnimationFrame(frame); state.busy = state.covers; } }
   function frame(now) {
-    raf = 0;
+    raf = 0; state.busy = false;
     if (calm) {
       var r = hero.getBoundingClientRect();
       setFront(r.bottom > 0); setNav(r.bottom > half);
-      state.go = drawn && front ? 0 : 1; place(-r.top);
+      state.go = drawn && front ? 0 : 1;
       if (drawn && front && stale) draw(0, 1);
+      place(-r.top);
     } else {
       if (!t0) t0 = now;
-      var cut = clamp((now - t0) / CUT, 0, 1), p = state.go = clamp(window.scrollY / travel, 0, 1), dt = now - last;
-      last = now;
+      var dt = now - last, cut = clamp((now - t0) / CUT, 0, 1), aim = clamp(window.scrollY / travel, 0, 1.06);
+      var p = touch ? follow(aim, clamp(moving ? dt : 16, 1, 50) / 1000) : Math.min(aim, 1), moves = before >= 0 && p !== before;
+      last = now; before = state.go = p;
       mouse.sx += (mouse.x - mouse.sx) * 0.07; mouse.sy += (mouse.y - mouse.sy) * 0.07;
       setFront(p < 1);
       if (p < 1) {
-        // a device that cannot keep up gets a smaller picture
-        if (dt > 45 && dt < 250) slow++; else if (slow) slow--;
-        if (slow > 9 && quality > 0.5) { quality -= 0.2; slow = 0; size(); }
+        if (moves) { if (moving) watch(dt); } else { late = []; size(); }
+        state.sharp = moves && less > 0 ? LESS[less] : 1;
         setNav(draw(p, cut) > half);
-        if (cut < 1 || Math.abs(mouse.x - mouse.sx) + Math.abs(mouse.y - mouse.sy) > 0.002) kick();
-      } else setNav(false);
+        if (window.DA_RING) window.DA_RING(now, moves);
+        if (moves || cut < 1 || Math.abs(mouse.x - mouse.sx) + Math.abs(mouse.y - mouse.sy) > 0.002) kick();      // one more picture after the last move: at rest everything is sharp
+      } else { setNav(false); park(); }
+      moving = moves;
     }
-    sides();
+    if (!state.covers) sides();
   }
   function flatOnly() {
     var lost = drawn;
-    drawn = false; calm = true;
+    drawn = false; calm = true; state.covers = false; state.go = 1;
     if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
     face.style.cssText = "";
-    root.classList.remove("sheet-ready");
+    root.classList.remove("sheet-ready", "sheet-touch");
     root.classList.add("sheet-flat");
     if (!lost || window.scrollY < 4) root.classList.add("sheet-calm");      // a shorter first screen, but never while someone reads further down
     measure(); kick();
@@ -293,15 +359,19 @@
     calm = reduce || soft;
     stage.insertBefore(canvas, face);
     root.classList.toggle("sheet-calm", calm);
+    state.touch = touch && !calm;
+    root.classList.toggle("sheet-touch", state.touch);
     root.classList.remove("sheet-flat");
     root.classList.add("sheet-ready");
     canvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); if (drawn) flatOnly(); });
-    if (!calm && media("(hover: hover) and (pointer: fine)")) window.addEventListener("mousemove", function (e) {
+    if (!calm && !touch) window.addEventListener("mousemove", function (e) {
       mouse.x = e.clientX / window.innerWidth * 2 - 1; mouse.y = e.clientY / window.innerHeight * 2 - 1;
       if (front) kick();
     }, { passive: true });
     measure(); kick();
   } else flatOnly();
   window.addEventListener("scroll", kick, { passive: true });
-  window.addEventListener("resize", function () { measure(); kick(); });
+  // the browser inside some apps makes the page a little higher in every picture while its bar goes away: the new size waits until the bar stands still
+  var settle = 0, resized = function () { measure(); kick(); };
+  window.addEventListener("resize", function () { clearTimeout(settle); if (touch && stage.clientWidth === W) settle = setTimeout(resized, 250); else resized(); });
 })();

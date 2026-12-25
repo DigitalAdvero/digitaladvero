@@ -88,8 +88,8 @@
   function go(state, ms, now) { s.state = state; s.until = now + ms; }
 
   function size() {
-    var w = window.innerWidth, h = window.innerHeight;
-    if (w === W && h === H) return;
+    var w = cv.clientWidth, h = cv.clientHeight;       // stays the same while a phone hides its address bar: the canvas stands on the bottom edge of the screen
+    if (!w || (w === W && h === H)) return;
     var first = !W;
     W = w; H = h;
     dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -287,13 +287,15 @@
   window.addEventListener("mousemove", function (e) { mouse.x = e.clientX; mouse.y = e.clientY - base; mouse.t = performance.now(); }, { passive: true });
 
   /* ---------- one loop for everything ---------- */
-  var last = performance.now(), raf = 0, scrollY0 = window.scrollY, scrollDy = 0, off = false;
+  var last = performance.now(), raf = 0, scrollY0 = window.scrollY, scrollDy = 0, off = false, skip = 0;
   function frame(now) {
     raf = 0;
     if (off || doc.hidden) return;
+    // while the camera flies through the logo (js/sheet.js) a phone draws the snow only in every third picture; the snowman is not in sight yet
+    var L = window.DA_SHEET, behind = !!(L && L.covers);
+    if (behind && L.touch && L.busy && ++skip % 3) { raf = requestAnimationFrame(frame); return; }
     var dt = clamp((now - last) / 1000, 0, 0.05), t = now / 1000, i;
     last = now;
-    size();
     ctx.clearRect(0, 0, W, H);
 
     // falling snow, with a little drift when the page scrolls
@@ -340,7 +342,7 @@
     // small steps keep the physics steady on slow screens
     if (alive) {
       for (var n = Math.max(1, Math.ceil(dt / 0.012)), q = 0; q < n; q++) move(now, dt / n);
-      place();
+      if (!behind) place();
     }
 
     // a little snow flies up where he lands
@@ -362,7 +364,10 @@
     scrollDy += clamp(y - scrollY0, -60, 60) * 0.5;
     scrollY0 = y;
   }, { passive: true });
-  window.addEventListener("resize", function () { size(); base = box.getBoundingClientRect().top; kick(); });
+  // only the height changes on a phone: the bar of the browser moves. A new canvas waits until it stands still
+  var settle = 0, touch = !(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
+  function resized() { size(); base = box.getBoundingClientRect().top; skip = 2; kick(); }
+  window.addEventListener("resize", function () { clearTimeout(settle); if (touch && cv.clientWidth === W) settle = setTimeout(resized, 250); else resized(); });
   doc.addEventListener("visibilitychange", function () { if (doc.hidden) release(); kick(); });
   // rest while the hidden story covers the page
   new MutationObserver(function () {

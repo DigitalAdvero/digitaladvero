@@ -49,5 +49,7 @@ The site itself sets no tracking cookies. If you add analytics later (for exampl
 
 - The first screen is the logo: white is a sheet in front, black is the page behind it, orange is the light on the cut edge. Scrolling flies the camera through the letter D; the button in the header and the cookie question appear on the other side.
 - With "reduce motion", or on a device without a graphics card, the logo stands still and scrolls away with the page. Without WebGL or scripts a flat version of the logo is shown.
+- On touch screens the camera glides after the finger instead of jumping with it, so even a quick flick shows the whole passage (`follow` in `js/sheet.js`: how fast it catches up and its top speed). The sheet stays on the screen until the camera is through; nothing below it is measured or drawn meanwhile.
+- The canvases get a new size only when the screen really changes, not while a phone hides its address bar. During the flight only the part of the ring that shows through the D is worked out, and if the pictures still come too slowly the ring is drawn with fewer points until the camera stands still (`watch` in `js/sheet.js`).
 - The ring renders only while the hero or the contact section is on screen, lowers its resolution on slow devices and falls back to a CSS ring (contact section) without WebGL.
 - "Reduce motion" turns off the flight, smooth scrolling, the cursor and the moving parts; all content stays visible.

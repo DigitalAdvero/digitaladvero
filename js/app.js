@@ -76,6 +76,7 @@
       entries.forEach(function (e) { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } });
     }, { rootMargin: "0px 0px -8% 0px", threshold: 0.1 });
     els.forEach(function (el) { io.observe(el); });
+    $$(".magic").forEach(function (m) { new IntersectionObserver(function (e) { m.classList.toggle("is-seen", e[e.length - 1].isIntersecting); }).observe(m); });      // the shimmering word rests out of sight
   }
   function revealHero() {
     $$("[data-hero]").forEach(show);
@@ -140,7 +141,7 @@
   });
 
   /* ---------- 5. Scroll effects: nav, filling text, white panel, footer wordmark ---------- */
-  var nav = $("#nav"), lastY = window.scrollY, navHidden = false, ticking = false;
+  var nav = $("#nav"), lastY = window.scrollY, navHidden = false, ticking = false, covered = false;
   var fills = [], panel = $("[data-panel]"), wordmark = $("[data-wordmark]"), footer = $(".footer");
   var cards = $$(".card"), navLinks = $$(".nav-links a");
   var sections = navLinks.map(function (a) { return doc.getElementById(a.getAttribute("href").slice(1)); });
@@ -171,6 +172,10 @@
         else if ((dy < -4 || y <= 240) && navHidden) { navHidden = false; nav.classList.remove("is-hidden"); }
       }
     }
+    // the white sheet covers everything below the header (js/sheet.js): nothing there needs measuring until the camera is through
+    var under = !!(window.DA_SHEET && window.DA_SHEET.covers);
+    if (under && covered) return;
+    covered = under;
     mqKick(dy);
     fills.forEach(updateFill);
     if (panel && !reduce) {
@@ -467,6 +472,7 @@
   initCookies(900);
 
   window.addEventListener("scroll", onScroll, { passive: true });
+  doc.addEventListener("da:sheet", onScroll);
   var lastW = window.innerWidth, rt = 0;
   window.addEventListener("resize", function () {
     vh = window.innerHeight;
