@@ -11,10 +11,9 @@
 <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.DA_READY)document.documentElement.classList.remove("js")},5000);</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700;125,800&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=16">
+<link rel="preload" href="assets/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/archivo-expanded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=17">
 </head>
 <body>
 
@@ -32,11 +31,11 @@
 
 <header class="nav" id="nav">
   <div class="wrap nav-in">
-    <a href="index.html" class="brand" aria-label="DigitalAdvero — početna">
+    <a href="./" class="brand" aria-label="DigitalAdvero — početna">
       <svg class="brand-mark" aria-hidden="true"><use href="#da-mark"/></svg>
       <span class="brand-word">DigitalAdvero</span>
     </a>
-    <a href="index.html" class="btn btn-ghost btn-sm btn-plain"><span class="roll"><span>Nazad na početnu</span></span></a>
+    <a href="./" class="btn btn-ghost btn-sm btn-plain"><span class="roll"><span>Nazad na početnu</span></span></a>
   </div>
 </header>
 
@@ -46,7 +45,7 @@
     <h1 class="display h2" data-split>Politika privatnosti i kolačića</h1>
     <div class="legal-body" data-reveal>
       <h2>Ko smo mi</h2>
-      <p>DigitalAdvero je studentski tim iz Sarajeva koji lokalnim biznisima pravi web stranice i digitalne sisteme. Za sva pitanja o privatnosti pišite nam na <a href="mailto:digitaladvero@gmail.com">digitaladvero@gmail.com</a>.</p>
+      <p>DigitalAdvero razvija web stranice i poslovne sisteme za kompanije i biznise. Za sva pitanja o privatnosti pišite nam na <a href="mailto:digitaladvero@gmail.com">digitaladvero@gmail.com</a>.</p>
 
       <h2>Koje podatke prikupljamo</h2>
       <p>Kada pošaljete kontakt formu, dobijamo vaše ime, naziv biznisa, kontakt i poruku. Upit nam na email dostavlja servis Web3Forms. Ako formu ne pošaljete, te podatke ne dobijamo.</p>
@@ -55,18 +54,18 @@
       <h2>Kolačići</h2>
       <ul>
         <li><strong>Neophodni</strong> — pamtimo vaš izbor o kolačićima u memoriji vašeg preglednika, da vas ne pitamo pri svakoj posjeti. Bez toga stranica ne može zapamtiti vašu odluku.</li>
-        <li><strong>Analitički</strong> — učitavaju se samo ako kliknete „Prihvati sve“. Pomažu nam da vidimo koji dijelovi stranice su posjetiocima korisni.</li>
+        <li><strong>Analitički</strong> — trenutno ih ne koristimo. Ako ih uvedemo, prvo ćemo vas pitati, a učitavat će se samo ako kliknete „Prihvati sve“.</li>
       </ul>
       <p>Svoj izbor možete promijeniti bilo kada.</p>
       <button type="button" class="btn btn-orange" data-cookie-settings><span class="roll"><span>Postavke kolačića</span></span><span class="btn-ic" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span></button>
 
       <h2>Vanjske usluge</h2>
-      <p>Stranica je hostovana na GitHub Pages, a fontovi se učitavaju s Google Fonts. Ovi servisi pri učitavanju stranice mogu vidjeti vašu IP adresu, u skladu sa svojim pravilima privatnosti.</p>
+      <p>Stranica je hostovana na servisu GitHub Pages. On pri učitavanju stranice može vidjeti vašu IP adresu, u skladu sa svojim pravilima privatnosti.</p>
 
       <h2>Vaša prava</h2>
       <p>Možete zatražiti uvid, ispravku ili brisanje podataka koje ste nam poslali. Dovoljno je da nam pišete na <a href="mailto:digitaladvero@gmail.com">digitaladvero@gmail.com</a>.</p>
 
-      <p class="legal-date">Posljednja izmjena: decembar 2026.</p>
+      <p class="legal-date">Posljednja izmjena: januar 2027.</p>
     </div>
   </div>
 </main>
@@ -74,7 +73,7 @@
 <footer class="footer footer--slim">
   <div class="wrap foot-bottom">
     <span>© <span data-year>2026</span> DigitalAdvero. Sva prava zadržana.</span>
-    <a href="index.html">Nazad na početnu</a>
+    <a href="./">Nazad na početnu</a>
   </div>
 </footer>
 
@@ -89,8 +88,6 @@
 
 <div class="cursor" aria-hidden="true"></div>
 
-<script src="js/app.js?v=16" defer></script>
-<script src="js/snowman.js?v=16" defer></script>
-<script src="js/snow.js?v=16" defer></script>
+<script src="js/app.js?v=17" defer></script>
 </body>
 </html>

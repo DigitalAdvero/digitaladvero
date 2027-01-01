@@ -22,7 +22,7 @@
   var calm = reduce, drawn = false, soft = false;                    // calm: no flight · drawn: WebGL draws the sheet · soft: no graphics card
   // read by ring.js: go = 0 while the ring stands behind the letter D, 1 = its usual place · x, y, r = the D on the screen (px)
   // hole = the letter D as triangles, with k, ox, oy = its scale and place now · busy = the camera moves · sharp = share of the points to draw
-  // read by app.js and snow.js: covers = the sheet hides the page · touch = the camera glides
+  // read by app.js: covers = the sheet hides the page · touch = the camera glides
   var state = window.DA_SHEET = { go: 0, x: 0, y: 0, r: 200, hole: null, k: 1, ox: 0, oy: 0, busy: false, sharp: 1, covers: false, touch: false };
 
   /* ---------- the mark as points and strips of triangles ---------- */
@@ -191,6 +191,7 @@
     var r = flat.getBoundingClientRect(), s = stage.getBoundingClientRect(); face.style.transform = t;
     S0 = r.width / 215.5; O = [r.left - s.left - W / 2 - 2 * S0, r.top - s.top - H / 2 - S0];      // px from the middle of the sheet to the origin of the mark
     travel = Math.max(1, length - H * 1.12); half = nav ? nav.offsetHeight / 2 : half;
+    hand = H > W ? TALL : WIDE; stand();
     if (drawn && front) size();
     place(0);
     stale = true;
@@ -210,10 +211,13 @@
 
   /* ---------- the flight: p = 0 the logo … 1 through the D · cut = 0 a blank sheet … 1 the letters are cut ---------- */
   var mouse = { x: 0, y: 0, sx: 0, sy: 0 };
+  // the handover from the headline to the sentence behind the sheet. On an upright screen the headline runs out of the frame sooner
+  var WIDE = { fade: 0.28, gone: 0.5, say: 0.44, rise: 0.6 }, TALL = { fade: 0.16, gone: 0.42, say: 0.46, rise: 1 }, hand = WIDE;
   function camera(p) {
     var cover = Math.max(H / 28, W / 74) * 1.05, back0 = 1 + DEEP, back1 = S0 / cover;
     var z = back0 * Math.pow(back1 / back0, p) - DEEP, z1 = back1 - DEEP;                          // even zoom: the distance shrinks by the same share
-    var k = Math.pow(clamp((z - z1) / (1 - z1), 0, 1), 2.1), V = [mouse.sx * W * 0.16 * (1 - p), mouse.sy * H * 0.16 * (1 - p)];
+    var tilt = 0.16 * (1 - p) * (1 - smooth(0.1, hand.say, p));                                    // the mouse lets go before the handover, so that always looks the same
+    var k = Math.pow(clamp((z - z1) / (1 - z1), 0, 1), 2.1), V = [mouse.sx * W * tilt, mouse.sy * H * tilt];
     return { z: z, x: mix(AIM[0], (V[0] - O[0]) / S0, k), y: mix(AIM[1], (V[1] - O[1]) / S0, k), V: V };
   }
   function draw(p, cut) {
@@ -242,15 +246,34 @@
       gl.enable(gl.BLEND); gl.stencilFunc(gl.EQUAL, 0, 1); mesh(4, "rim");
     }
     stale = false;
-    // whatever is printed on the sheet moves with it, until it has faded
-    var see = p < 0.42;
+    // whatever is printed on the sheet moves with it, until it has faded: by then the headline is leaving and the sentence behind the sheet takes over
+    var see = p < hand.gone;
     if (see) {
       var s = 1 / c.z, tx = W / 2 + c.V[0] - s * (W / 2 + O[0]) - c.x * S0 * s, ty = H / 2 + c.V[1] - s * (H / 2 + O[1]) - c.y * S0 * s;
       face.style.transform = p > 0.0005 ? "matrix(" + s + ",0,0," + s + "," + tx + "," + ty + ")" : "none";
-      face.style.opacity = (1 - smooth(0.12, 0.42, p)).toFixed(3);
+      face.style.opacity = (1 - smooth(hand.fade, hand.gone, p)).toFixed(3);
     }
     if (see !== printed) { printed = see; face.style.visibility = see ? "visible" : "hidden"; }
     return open ? H / 2 + c.V[1] + (1 - c.y) * S0 / c.z : -1;         // where the upper edge of the opening is now
+  }
+
+  /* ---------- the sentence behind the sheet: it stands still while the lower edge of the opening uncovers it line by line,
+     then it slowly picks up the speed of the page, so it never starts or stops with a jerk ---------- */
+  var say = doc.querySelector(".hero-say"), sayX = 0, sayTop = 0, sayAt = null, said = null;
+  // its first line stands where the lower edge is at the moment of the handover. In a low, wide window the left wall of the opening
+  // is still on the screen then: there the sentence stands beside the wall, otherwise in line with the logo
+  function stand() {
+    var c = camera(hand.say), w = camera(hand.say + 0.08);
+    sayTop = H / 2 + (30.5 - c.y) * S0 / (c.z + DEEP);
+    sayX = Math.round(Math.max(0, (2 - w.x) * S0 / (w.z + DEEP) + 20 - O[0] - 2 * S0));
+    sayAt = null;
+  }
+  function speak(p) {
+    if (!say) return;
+    var end = length - H, from = hand.rise * travel, x = p * travel + clamp(window.scrollY - travel, 0, end - travel), t = clamp((x - from) / (end - from), 0, 1);
+    var y = Math.round((sayTop - (end - from) * t * t * t * (1 - t / 2)) * 2) / 2, on = p >= 1 || state.oy + 30.5 * state.k > y;
+    if (y !== sayAt) { sayAt = y; say.style.transform = "translate3d(" + sayX + "px," + y + "px,0)"; }
+    if (on !== said) { said = on; say.style.visibility = on ? "visible" : "hidden"; }          // never seen through the lower half of the D
   }
 
   /* ---------- what the rest of the page knows: is the sheet in front, and does the header lie on it ---------- */
@@ -336,9 +359,10 @@
         if (moves) { if (moving) watch(dt); } else { late = []; size(); }
         state.sharp = moves && less > 0 ? LESS[less] : 1;
         setNav(draw(p, cut) > half);
+        speak(p);
         if (window.DA_RING) window.DA_RING(now, moves);
         if (moves || cut < 1 || Math.abs(mouse.x - mouse.sx) + Math.abs(mouse.y - mouse.sy) > 0.002) kick();      // one more picture after the last move: at rest everything is sharp
-      } else { setNav(false); park(); }
+      } else { setNav(false); speak(1); park(); }
       moving = moves;
     }
     if (!state.covers) sides();
@@ -347,7 +371,7 @@
     var lost = drawn;
     drawn = false; calm = true; state.covers = false; state.go = 1;
     if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
-    face.style.cssText = "";
+    face.style.cssText = ""; if (say) say.style.cssText = "";
     root.classList.remove("sheet-ready", "sheet-touch");
     root.classList.add("sheet-flat");
     if (!lost || window.scrollY < 4) root.classList.add("sheet-calm");      // a shorter first screen, but never while someone reads further down

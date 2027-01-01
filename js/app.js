@@ -31,10 +31,10 @@
     (function walk(node, cls) {
       for (var n = node.firstChild; n; n = n.nextSibling) {
         if (n.nodeType === 3) {
-          var parts = n.nodeValue.split(/(\s+)/);
+          var parts = n.nodeValue.split(/([ \t\r\n]+)/);            // &nbsp; keeps two words on one line
           for (var i = 0; i < parts.length; i++) {
             if (!parts[i]) continue;
-            if (/^\s+$/.test(parts[i])) { space = true; continue; }
+            if (/^[ \t\r\n]+$/.test(parts[i])) { space = true; continue; }
             list.push({ html: '<span class="w' + (cls ? " " + cls : "") + '">' + esc(parts[i]) + "</span>", sp: space && list.length > 0 });
             space = false;
           }
@@ -287,13 +287,14 @@
   }
 
   /* ---------- 9. Mobile menu ---------- */
-  var menuBtn = $(".menu-btn");
+  var menuBtn = $(".menu-btn"), behind = [$(".skip"), $("main"), $(".footer")];
   function setMenu(open) {
     if (!menuBtn || root.classList.contains("menu-open") === open) return;
     root.classList.toggle("menu-open", open);
     menuBtn.setAttribute("aria-expanded", String(open));
     var txt = $(".menu-txt", menuBtn);
     if (txt) txt.textContent = open ? "Zatvori" : "Meni";
+    behind.forEach(function (el) { if (el) el.inert = open; });        // the keyboard stays in the menu
     if (open) {
       if (nav) nav.classList.remove("is-hidden");
       navHidden = false;
@@ -356,7 +357,8 @@
 
     required.forEach(function (id) {
       var el = doc.getElementById(id);
-      el.addEventListener("input", function () { el.closest(".field").classList.remove("is-bad"); el.removeAttribute("aria-invalid"); });
+      el.removeAttribute("aria-describedby");
+      el.addEventListener("input", function () { el.closest(".field").classList.remove("is-bad"); el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); });
     });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -366,7 +368,7 @@
         var el = doc.getElementById(id), v = el.value.trim();
         var bad = !v || (id === "f-contact" && !isContact(v));
         el.closest(".field").classList.toggle("is-bad", bad);
-        if (bad) { el.setAttribute("aria-invalid", "true"); if (!first) first = el; } else el.removeAttribute("aria-invalid");
+        if (bad) { el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", "e-" + id.slice(2)); if (!first) first = el; } else { el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); }
       });
       if (first) { say(""); first.focus(); return; }
       if (navigator.onLine === false) { say(SAY.offline); return; }
@@ -435,7 +437,7 @@
     });
     var c = getConsent();
     if (c) applyConsent(c);
-    else setTimeout(function () { cookieEl.classList.add("is-shown"); }, delay);
+    else if ($('script[data-consent="analytics"]')) setTimeout(function () { cookieEl.classList.add("is-shown"); }, delay);      // no analytics, no question
   }
 
   /* ---------- 12. Footer wordmark fills the width ---------- */
@@ -470,6 +472,13 @@
   whenFont(1000, function () { start(); revealHero(); });
   if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { if (started) { doSplits(); fitWordmark(); marquees.forEach(fillMarquee); } });      // fonts that came later
   initCookies(900);
+  // js/secret.js (see its first lines) is only fetched by visitors who get as far as the small ring
+  var ring = $(".mini-ring");
+  if (ring && "IntersectionObserver" in window) new IntersectionObserver(function (e, io) {
+    if (!e[e.length - 1].isIntersecting) return;
+    io.disconnect();
+    var s = doc.createElement("script"); s.src = "js/secret.js?v=17"; body.appendChild(s);
+  }, { rootMargin: "300px" }).observe(ring);
 
   window.addEventListener("scroll", onScroll, { passive: true });
   doc.addEventListener("da:sheet", onScroll);
